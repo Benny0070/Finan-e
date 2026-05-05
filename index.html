@@ -1,0 +1,2011 @@
+<!DOCTYPE html>
+<html lang="ro" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Monedă — Jurnal de Cheltuieli</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=Instrument+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<style>
+:root {
+  --bg:#FAF9F6;--surface:#FFFFFF;--surface2:#F4F2ED;--surface3:#EAE7E0;
+  --border:rgba(0,0,0,0.08);--border-mid:rgba(0,0,0,0.14);
+  --text:#1A1916;--text2:#5C5A54;--text3:#9B9890;
+  --accent:#C84B2F;--accent-bg:#FDF2EF;
+  --accent2:#2A6B4F;--accent2-bg:#EEF6F2;
+  --accent3:#2C4A7C;--accent3-bg:#EEF2FA;
+  --amber:#B5620E;--amber-bg:#FDF3E6;
+  --purple:#7B3FA0;--purple-bg:#F5EDFB;
+  --teal:#0F6E8A;--teal-bg:#EAF4F8;
+  --shadow:0 2px 12px rgba(0,0,0,0.06);--shadow-md:0 4px 24px rgba(0,0,0,0.1);
+  --radius:12px;--radius-sm:8px;
+  --font-serif:'DM Serif Display',Georgia,serif;
+  --font-sans:'Instrument Sans',system-ui,sans-serif;
+  --font-mono:'DM Mono',monospace;
+}
+[data-theme="dark"]{
+  --bg:#141410;--surface:#1E1D19;--surface2:#252420;--surface3:#2E2D28;
+  --border:rgba(255,255,255,0.07);--border-mid:rgba(255,255,255,0.12);
+  --text:#F2F0EB;--text2:#A8A59D;--text3:#6A6761;
+  --accent:#E06040;--accent-bg:#281A15;
+  --accent2:#3D8C69;--accent2-bg:#142218;
+  --accent3:#4C7BC0;--accent3-bg:#131C2E;
+  --amber:#D4842A;--amber-bg:#201508;
+  --purple:#9B5FC0;--purple-bg:#1E1028;
+  --teal:#1A8FAD;--teal-bg:#0A1E26;
+  --shadow:0 2px 12px rgba(0,0,0,0.3);--shadow-md:0 4px 24px rgba(0,0,0,0.5);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:var(--font-sans);background:var(--bg);color:var(--text);font-size:15px;line-height:1.6;min-height:100vh;}
+.app{display:flex;min-height:100vh;}
+/* SIDEBAR */
+.sidebar{width:260px;min-width:260px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;position:fixed;top:0;left:0;bottom:0;z-index:100;transition:transform 0.3s ease;overflow-y:auto;}
+.main{margin-left:260px;flex:1;min-height:100vh;display:flex;flex-direction:column;}
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:0 2rem;height:60px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50;}
+.content{padding:2rem;flex:1;max-width:1200px;}
+.logo{padding:1.5rem;border-bottom:1px solid var(--border);}
+.logo-title{font-family:var(--font-serif);font-size:22px;color:var(--text);display:flex;align-items:baseline;gap:6px;}
+.logo-title span{color:var(--accent);}
+.logo-sub{font-size:11px;color:var(--text3);letter-spacing:0.08em;text-transform:uppercase;margin-top:2px;}
+.nav{padding:1rem 0;flex:1;}
+.nav-section-label{font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:var(--text3);padding:0.75rem 1.25rem 0.25rem;font-weight:500;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:0.6rem 1.25rem;color:var(--text2);cursor:pointer;font-size:14px;font-weight:400;transition:all 0.15s;border-left:2px solid transparent;margin:1px 0;}
+.nav-item:hover{background:var(--surface2);color:var(--text);}
+.nav-item.active{color:var(--accent);border-left-color:var(--accent);background:var(--accent-bg);font-weight:500;}
+.nav-icon{font-size:16px;width:20px;text-align:center;}
+.sidebar-bottom{padding:1rem 1.25rem;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:0.5rem;}
+.theme-toggle{display:flex;align-items:center;gap:10px;padding:0.5rem 0;cursor:pointer;color:var(--text2);font-size:13px;}
+.toggle-track{width:36px;height:20px;background:var(--surface3);border-radius:10px;position:relative;transition:background 0.2s;border:1px solid var(--border-mid);}
+.toggle-thumb{width:14px;height:14px;background:var(--text2);border-radius:50%;position:absolute;top:2px;left:2px;transition:transform 0.2s,background 0.2s;}
+[data-theme="dark"] .toggle-track{background:var(--accent-bg);border-color:var(--accent);}
+[data-theme="dark"] .toggle-thumb{transform:translateX(16px);background:var(--accent);}
+/* TOPBAR */
+.page-title{font-family:var(--font-serif);font-size:20px;}
+.topbar-right{display:flex;align-items:center;gap:12px;}
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:0.5rem 1rem;border-radius:var(--radius-sm);font-size:13px;font-weight:500;cursor:pointer;transition:all 0.15s;border:none;font-family:var(--font-sans);}
+.btn-primary{background:var(--accent);color:#FFF;}
+.btn-primary:hover{filter:brightness(1.08);}
+.btn-ghost{background:transparent;color:var(--text2);border:1px solid var(--border-mid);}
+.btn-ghost:hover{background:var(--surface2);color:var(--text);}
+.btn-sm{padding:0.35rem 0.75rem;font-size:12px;}
+.btn-icon{padding:0.35rem 0.5rem;font-size:14px;}
+.btn-invest{background:var(--accent3-bg);color:var(--accent3);border:1px solid var(--accent3);}
+.btn-invest:hover{background:var(--accent3);color:#fff;}
+.btn-ai{background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;border:none;}
+.btn-ai:hover{opacity:0.9;}
+.btn-ai:disabled{opacity:0.5;cursor:not-allowed;}
+/* CARDS */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.5rem;}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px;margin-bottom:2rem;}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.25rem;position:relative;overflow:hidden;}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;}
+.stat-card.red::before{background:var(--accent);}
+.stat-card.green::before{background:var(--accent2);}
+.stat-card.blue::before{background:var(--accent3);}
+.stat-card.amber::before{background:var(--amber);}
+.stat-card.purple::before{background:var(--purple);}
+.stat-card.teal::before{background:var(--teal);}
+.stat-label{font-size:11px;text-transform:uppercase;letter-spacing:0.07em;color:var(--text3);margin-bottom:6px;font-weight:500;}
+.stat-value{font-family:var(--font-mono);font-size:22px;font-weight:500;color:var(--text);}
+.stat-sub{font-size:12px;color:var(--text3);margin-top:4px;}
+.stat-delta{font-size:12px;margin-top:4px;font-weight:500;}
+.stat-delta.pos{color:var(--accent2);}
+.stat-delta.neg{color:var(--accent);}
+/* SECTION */
+.section-header{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:1rem;gap:1rem;flex-wrap:wrap;}
+.section-title{font-family:var(--font-serif);font-size:18px;font-weight:400;}
+.section-sub{font-size:13px;color:var(--text3);}
+/* FORM */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.form-group{display:flex;flex-direction:column;gap:6px;}
+.form-group.full{grid-column:1/-1;}
+label{font-size:12px;font-weight:500;color:var(--text2);text-transform:uppercase;letter-spacing:0.06em;}
+input,select,textarea{background:var(--surface2);border:1px solid var(--border-mid);border-radius:var(--radius-sm);padding:0.65rem 0.85rem;font-size:14px;color:var(--text);font-family:var(--font-sans);transition:border-color 0.15s;width:100%;}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);background:var(--surface);}
+textarea{resize:vertical;min-height:70px;}
+select{cursor:pointer;}
+.form-row{display:flex;gap:12px;align-items:flex-end;}
+/* TABLE */
+.expenses-table{width:100%;border-collapse:collapse;}
+.expenses-table th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:0.07em;color:var(--text3);font-weight:500;padding:0 1rem 0.75rem;border-bottom:1px solid var(--border);}
+.expenses-table td{padding:0.85rem 1rem;border-bottom:1px solid var(--border);font-size:14px;vertical-align:middle;}
+.expenses-table tr:last-child td{border-bottom:none;}
+.expenses-table tr:hover td{background:var(--surface2);}
+.cat-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:500;white-space:nowrap;}
+.amount-cell{font-family:var(--font-mono);font-weight:500;}
+.amount-negative{color:var(--accent);}
+.amount-positive{color:var(--accent2);}
+.action-btn{background:none;border:none;cursor:pointer;font-size:14px;padding:4px 6px;border-radius:4px;transition:all 0.15s;color:var(--text3);}
+.action-btn:hover{background:var(--surface2);color:var(--text);}
+.del-btn{background:none;border:none;cursor:pointer;color:var(--text3);font-size:16px;padding:4px;border-radius:4px;transition:all 0.15s;}
+.del-btn:hover{color:var(--accent);background:var(--accent-bg);}
+.empty-state{text-align:center;padding:3rem;color:var(--text3);}
+.empty-state .empty-icon{font-size:40px;margin-bottom:1rem;}
+/* CHARTS */
+.charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin-bottom:2rem;}
+.chart-wrap{position:relative;width:100%;}
+/* BUDGET */
+.budget-item{display:flex;flex-direction:column;gap:6px;padding:1rem 0;border-bottom:1px solid var(--border);}
+.budget-item:last-child{border-bottom:none;}
+.budget-row{display:flex;align-items:center;justify-content:space-between;}
+.budget-cat{font-size:14px;font-weight:500;display:flex;align-items:center;gap:8px;}
+.budget-values{font-size:13px;color:var(--text3);font-family:var(--font-mono);}
+.progress-bar{height:5px;background:var(--surface3);border-radius:3px;overflow:hidden;}
+.progress-fill{height:100%;border-radius:3px;transition:width 0.5s ease;}
+/* TABS */
+.tabs{display:flex;gap:0;border-bottom:1px solid var(--border);margin-bottom:1.5rem;flex-wrap:wrap;}
+.tab{padding:0.6rem 1.25rem;cursor:pointer;font-size:13px;color:var(--text3);border-bottom:2px solid transparent;margin-bottom:-1px;transition:all 0.15s;font-weight:500;}
+.tab:hover{color:var(--text);}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent);}
+/* FILTERS */
+.filter-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:1.25rem;}
+.filter-bar select,.filter-bar input[type="date"],.filter-bar input[type="text"]{background:var(--surface);font-size:13px;padding:0.45rem 0.75rem;width:auto;}
+.search-input{flex:1;min-width:160px;}
+/* MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:200;align-items:center;justify-content:center;backdrop-filter:blur(2px);}
+.modal-overlay.open{display:flex;}
+.modal{background:var(--surface);border-radius:var(--radius);padding:2rem;width:90%;max-width:520px;box-shadow:var(--shadow-md);animation:modalIn 0.2s ease;max-height:90vh;overflow-y:auto;}
+@keyframes modalIn{from{opacity:0;transform:scale(0.96) translateY(8px);}to{opacity:1;transform:none;}}
+.modal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem;}
+.modal-title{font-family:var(--font-serif);font-size:20px;}
+.modal-close{background:none;border:none;cursor:pointer;color:var(--text3);font-size:20px;padding:4px;border-radius:4px;transition:all 0.15s;}
+.modal-close:hover{color:var(--text);background:var(--surface2);}
+/* PERIODS */
+.report-period-selector{display:flex;gap:8px;margin-bottom:1.5rem;flex-wrap:wrap;}
+.period-btn{padding:0.4rem 1rem;border:1px solid var(--border-mid);border-radius:20px;cursor:pointer;font-size:13px;background:var(--surface);color:var(--text2);font-family:var(--font-sans);transition:all 0.15s;}
+.period-btn:hover{border-color:var(--accent);color:var(--accent);}
+.period-btn.active{background:var(--accent);border-color:var(--accent);color:#fff;}
+.dash-filter-bar{display:flex;gap:8px;margin-bottom:1.5rem;flex-wrap:wrap;align-items:center;}
+.dash-period-btn{padding:0.35rem 0.85rem;border:1px solid var(--border-mid);border-radius:20px;cursor:pointer;font-size:12px;background:var(--surface);color:var(--text2);font-family:var(--font-sans);transition:all 0.15s;}
+.dash-period-btn.active{background:var(--accent);border-color:var(--accent);color:#fff;}
+/* TOAST */
+.toast{position:fixed;bottom:2rem;right:2rem;background:var(--text);color:var(--bg);padding:0.75rem 1.25rem;border-radius:var(--radius-sm);font-size:13px;font-weight:500;z-index:500;transform:translateY(80px);opacity:0;transition:all 0.3s ease;display:flex;align-items:center;gap:8px;max-width:320px;}
+.toast.show{transform:translateY(0);opacity:1;}
+/* MISC */
+.hamburger{display:none;background:none;border:none;cursor:pointer;color:var(--text2);font-size:22px;}
+.sidebar-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:90;}
+.view{display:none;}
+.view.active{display:block;}
+.type-selector{display:flex;gap:8px;margin-bottom:1rem;}
+.type-btn{flex:1;padding:0.6rem;border:1px solid var(--border-mid);border-radius:var(--radius-sm);cursor:pointer;font-size:13px;font-weight:500;font-family:var(--font-sans);background:var(--surface);color:var(--text2);transition:all 0.15s;text-align:center;}
+.type-btn.active-expense{background:var(--accent-bg);border-color:var(--accent);color:var(--accent);}
+.type-btn.active-income{background:var(--accent2-bg);border-color:var(--accent2);color:var(--accent2);}
+.rec-badge{font-size:11px;background:var(--amber-bg);color:var(--amber);padding:2px 8px;border-radius:10px;font-weight:500;}
+.summary-table{width:100%;border-collapse:collapse;margin-top:1rem;}
+.summary-table th,.summary-table td{padding:0.65rem 0.85rem;text-align:right;font-size:13px;border-bottom:1px solid var(--border);}
+.summary-table th{font-size:11px;text-transform:uppercase;letter-spacing:0.06em;color:var(--text3);font-weight:500;}
+.summary-table td:first-child,.summary-table th:first-child{text-align:left;}
+.summary-table tfoot td{font-weight:600;color:var(--text);font-family:var(--font-mono);border-top:2px solid var(--border-mid);border-bottom:none;}
+.label-badge{display:inline-block;font-size:11px;padding:2px 8px;border-radius:10px;font-weight:500;}
+.label-important{background:#FDF2EF;color:#C84B2F;}
+.label-discutabil{background:#FDF3E6;color:#B5620E;}
+.label-rambursabil{background:#EEF6F2;color:#2A6B4F;}
+.stats-canvas{display:flex;flex-direction:column;gap:1.5rem;}
+.stat-widget{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.25rem;position:relative;}
+.stat-widget .remove-widget{position:absolute;top:10px;right:10px;background:none;border:none;cursor:pointer;color:var(--text3);font-size:14px;padding:2px 6px;border-radius:4px;}
+.stat-widget .remove-widget:hover{color:var(--accent);background:var(--accent-bg);}
+.goal-item{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.25rem;margin-bottom:12px;}
+.goal-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;}
+.goal-name{font-size:15px;font-weight:500;}
+.goal-target{font-family:var(--font-mono);font-size:13px;color:var(--text3);}
+.goal-progress-text{display:flex;justify-content:space-between;font-size:12px;color:var(--text3);margin-top:6px;}
+.journal-day{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.25rem;margin-bottom:12px;}
+.journal-date{font-size:12px;color:var(--text3);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:6px;}
+.journal-text{font-size:14px;line-height:1.6;color:var(--text);}
+.custom-cat-item{display:flex;align-items:center;gap:10px;padding:0.75rem 0;border-bottom:1px solid var(--border);}
+.import-zone{border:2px dashed var(--border-mid);border-radius:var(--radius);padding:2.5rem;text-align:center;cursor:pointer;transition:all 0.15s;color:var(--text3);}
+.import-zone:hover,.import-zone.dragover{border-color:var(--accent);color:var(--accent);background:var(--accent-bg);}
+.budget-alert{background:var(--accent-bg);border:1px solid var(--accent);border-radius:var(--radius-sm);padding:0.75rem 1rem;margin-bottom:1rem;font-size:13px;color:var(--accent);display:flex;align-items:center;gap:8px;}
+.ai-result-row{display:flex;align-items:center;gap:8px;padding:0.6rem;background:var(--surface2);border-radius:var(--radius-sm);margin-bottom:6px;font-size:13px;}
+
+/* PATRIMONIU */
+.patrimony-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1.5rem;margin-bottom:2rem;}
+.account-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;}
+.account-card-header{padding:1.25rem 1.5rem 1rem;display:flex;align-items:flex-start;justify-content:space-between;border-bottom:1px solid var(--border);}
+.account-card-icon{width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;}
+.account-card-meta{flex:1;margin-left:12px;}
+.account-card-name{font-size:15px;font-weight:600;color:var(--text);}
+.account-card-sub{font-size:12px;color:var(--text3);margin-top:1px;}
+.account-card-body{padding:1.25rem 1.5rem;}
+.account-value{font-family:var(--font-mono);font-size:28px;font-weight:500;color:var(--text);}
+.account-value-currency{font-size:14px;color:var(--text3);margin-left:4px;}
+.account-delta{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;padding:3px 10px;border-radius:20px;margin-top:8px;}
+.account-delta.pos{background:var(--accent2-bg);color:var(--accent2);}
+.account-delta.neg{background:var(--accent-bg);color:var(--accent);}
+.account-delta.neu{background:var(--surface2);color:var(--text3);}
+.account-card-footer{padding:0.85rem 1.5rem;border-top:1px solid var(--border);display:flex;gap:8px;}
+.account-history{padding:0 1.5rem 1.25rem;}
+.history-item{display:flex;align-items:center;gap:10px;padding:0.5rem 0;border-bottom:1px solid var(--border);font-size:13px;}
+.history-item:last-child{border-bottom:none;}
+.history-date{color:var(--text3);font-size:12px;white-space:nowrap;min-width:90px;}
+.history-note{flex:1;color:var(--text2);}
+.history-amount{font-family:var(--font-mono);font-weight:500;white-space:nowrap;}
+.history-type-badge{font-size:10px;padding:2px 7px;border-radius:10px;font-weight:600;white-space:nowrap;}
+.ht-depozit{background:var(--accent2-bg);color:var(--accent2);}
+.ht-retragere{background:var(--accent-bg);color:var(--accent);}
+.ht-crestere{background:var(--accent2-bg);color:var(--accent2);}
+.ht-scadere{background:var(--accent-bg);color:var(--accent);}
+.ht-reechilibrare{background:var(--amber-bg);color:var(--amber);}
+.invest-strip{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.25rem 1.5rem;margin-bottom:2rem;}
+.invest-strip-title{font-size:12px;text-transform:uppercase;letter-spacing:0.07em;color:var(--text3);font-weight:500;margin-bottom:1rem;display:flex;align-items:center;justify-content:space-between;}
+.invest-strip-accounts{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;}
+.invest-mini-card{border:1px solid var(--border);border-radius:var(--radius-sm);padding:0.85rem 1rem;position:relative;overflow:hidden;}
+.invest-mini-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;}
+.invest-mini-name{font-size:12px;font-weight:600;color:var(--text2);margin-bottom:4px;}
+.invest-mini-val{font-family:var(--font-mono);font-size:18px;font-weight:500;color:var(--text);}
+.invest-mini-cur{font-size:11px;color:var(--text3);}
+.invest-mini-delta{font-size:11px;font-weight:600;margin-top:4px;}
+
+/* HEATMAP */
+.heatmap-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-top:8px;}
+.heatmap-day{aspect-ratio:1;border-radius:3px;background:var(--surface3);cursor:default;position:relative;}
+.heatmap-day[title]:hover::after{content:attr(title);position:absolute;bottom:120%;left:50%;transform:translateX(-50%);background:var(--text);color:var(--bg);font-size:11px;padding:3px 8px;border-radius:4px;white-space:nowrap;z-index:10;pointer-events:none;}
+.heatmap-labels{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-bottom:3px;}
+.heatmap-labels span{font-size:9px;color:var(--text3);text-align:center;text-transform:uppercase;}
+
+/* AI CHAT */
+.ai-chat-wrap{display:flex;flex-direction:column;height:420px;}
+.ai-messages{flex:1;overflow-y:auto;padding:1rem;display:flex;flex-direction:column;gap:12px;background:var(--surface2);border-radius:var(--radius-sm);margin-bottom:10px;}
+.ai-msg{max-width:85%;padding:10px 14px;border-radius:12px;font-size:13px;line-height:1.5;}
+.ai-msg.user{background:var(--accent);color:#fff;align-self:flex-end;border-bottom-right-radius:4px;}
+.ai-msg.assistant{background:var(--surface);border:1px solid var(--border);align-self:flex-start;border-bottom-left-radius:4px;color:var(--text);}
+.ai-msg.assistant.loading{color:var(--text3);}
+.ai-input-row{display:flex;gap:8px;}
+.ai-input-row input{flex:1;}
+
+/* API KEY BANNER */
+.api-key-banner{background:var(--amber-bg);border:1px solid var(--amber);border-radius:var(--radius-sm);padding:1rem;margin-bottom:1.5rem;font-size:13px;}
+.api-key-banner strong{color:var(--amber);}
+.api-key-row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;}
+.api-key-row input{flex:1;min-width:200px;font-family:var(--font-mono);font-size:13px;}
+
+/* ABONAMENTE */
+.sub-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;}
+.sub-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.25rem;position:relative;overflow:hidden;}
+.sub-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;}
+.sub-card-name{font-size:15px;font-weight:600;margin-bottom:4px;}
+.sub-card-amount{font-family:var(--font-mono);font-size:22px;color:var(--accent);font-weight:500;}
+.sub-card-freq{font-size:12px;color:var(--text3);margin-top:2px;}
+.sub-card-next{font-size:11px;color:var(--text3);margin-top:6px;padding-top:6px;border-top:1px solid var(--border);}
+.sub-total-bar{background:var(--accent-bg);border:1px solid var(--accent);border-radius:var(--radius-sm);padding:1rem 1.25rem;margin-bottom:1.5rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;}
+.sub-total-bar strong{font-family:var(--font-mono);color:var(--accent);font-size:18px;}
+
+/* PREVIZIUNE SMART */
+.smart-budget-row{display:flex;align-items:center;gap:12px;padding:0.75rem 0;border-bottom:1px solid var(--border);}
+.smart-budget-row:last-child{border-bottom:none;}
+.sbar-cat{flex:1;font-size:14px;}
+.sbar-suggested{font-family:var(--font-mono);font-size:13px;color:var(--accent2);min-width:90px;text-align:right;}
+.sbar-apply{font-size:12px;}
+
+/* RESPONSIVE */
+@media(max-width:768px){
+  .sidebar{transform:translateX(-100%);}
+  .sidebar.open{transform:translateX(0);}
+  .main{margin-left:0;}
+  .hamburger{display:flex;}
+  .sidebar-overlay.open{display:block;}
+  .charts-grid{grid-template-columns:1fr;}
+  .form-grid{grid-template-columns:1fr;}
+  .content{padding:1rem;}
+  .stat-grid{grid-template-columns:1fr 1fr;}
+  .patrimony-grid{grid-template-columns:1fr;}
+}
+
+/* LOGIN OVERLAY */
+.login-overlay{position:fixed;inset:0;background:var(--bg);z-index:9999;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:1.5rem;}
+.login-box{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:2.5rem;width:90%;max-width:380px;text-align:center;box-shadow:var(--shadow-md);}
+.login-title{font-family:var(--font-serif);font-size:28px;margin-bottom:6px;}
+.login-sub{font-size:13px;color:var(--text3);margin-bottom:2rem;}
+.btn-google{display:inline-flex;align-items:center;gap:10px;padding:0.75rem 1.5rem;background:#fff;border:1px solid var(--border-mid);border-radius:var(--radius-sm);font-size:14px;font-weight:500;cursor:pointer;color:#1A1916;transition:all 0.15s;font-family:var(--font-sans);}
+.btn-google:hover{box-shadow:0 2px 8px rgba(0,0,0,0.12);}
+.sync-indicator{position:fixed;top:12px;right:70px;font-size:11px;color:var(--text3);display:flex;align-items:center;gap:5px;z-index:60;}
+.sync-dot{width:6px;height:6px;border-radius:50%;background:var(--accent2);}
+.sync-dot.syncing{background:var(--amber);animation:pulse 1s infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.4;}}
+.user-chip{display:flex;align-items:center;gap:8px;padding:4px 10px;border:1px solid var(--border);border-radius:20px;cursor:pointer;font-size:12px;color:var(--text2);}
+.user-chip img{width:20px;height:20px;border-radius:50%;}
+</style>
+</head>
+<body>
+<div class="app">
+<!-- SIDEBAR -->
+<aside class="sidebar" id="sidebar">
+  <div class="logo">
+    <div class="logo-title">Monedă<span>.</span></div>
+    <div class="logo-sub">Jurnal de cheltuieli</div>
+  </div>
+  <nav class="nav">
+    <div class="nav-section-label">Principal</div>
+    <div class="nav-item active" onclick="showView('dashboard')"><span class="nav-icon">◈</span> Tablou de bord</div>
+    <div class="nav-item" onclick="showView('adauga')"><span class="nav-icon">✦</span> Adaugă intrare</div>
+    <div class="nav-item" onclick="showView('tranzactii')"><span class="nav-icon">≡</span> Toate tranzacțiile</div>
+    <div class="nav-section-label">Analiză</div>
+    <div class="nav-item" onclick="showView('rapoarte')"><span class="nav-icon">◉</span> Rapoarte</div>
+    <div class="nav-item" onclick="showView('statistici')"><span class="nav-icon">▲</span> Statistici personalizate</div>
+    <div class="nav-item" onclick="showView('ai')"><span class="nav-icon">✦</span> Asistent AI</div>
+    <div class="nav-section-label">Planificare</div>
+    <div class="nav-item" onclick="showView('bugete')"><span class="nav-icon">◎</span> Bugete lunare</div>
+    <div class="nav-item" onclick="showView('obiective')"><span class="nav-icon">◎</span> Obiective economii</div>
+    <div class="nav-item" onclick="showView('abonamente')"><span class="nav-icon">↻</span> Abonamente</div>
+    <div class="nav-item" onclick="showView('recurente')"><span class="nav-icon">↻</span> Cheltuieli recurente</div>
+    <div class="nav-section-label">Patrimoniu</div>
+    <div class="nav-item" onclick="showView('patrimoniu')"><span class="nav-icon">◆</span> Conturi & Investiții</div>
+    <div class="nav-section-label">Extra</div>
+    <div class="nav-item" onclick="showView('jurnal')"><span class="nav-icon">✎</span> Jurnal zilnic</div>
+    <div class="nav-item" onclick="showView('categorii')"><span class="nav-icon">❖</span> Categorii personalizate</div>
+    <div class="nav-item" onclick="showView('import')"><span class="nav-icon">⬆</span> Import CSV</div>
+  </nav>
+  <div class="sidebar-bottom">
+    <div class="theme-toggle" onclick="toggleTheme()">
+      <div class="toggle-track"><div class="toggle-thumb"></div></div>
+      <span id="themeLabel">Mod întunecat</span>
+    </div>
+    <button class="btn btn-ghost btn-sm" style="width:100%;justify-content:center" onclick="exportCSV()">⬇ Export CSV</button>
+    <button class="btn btn-ghost btn-sm" style="width:100%;justify-content:center" onclick="exportPDF()">⬇ Raport PDF</button>
+  </div>
+</aside>
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+<!-- MAIN -->
+<main class="main">
+  <header class="topbar">
+    <div style="display:flex;align-items:center;gap:12px">
+      <button class="hamburger" onclick="openSidebar()">☰</button>
+      <span class="page-title" id="pageTitle">Tablou de bord</span>
+    </div>
+    <div class="topbar-right">
+      <span style="font-size:13px;color:var(--text3)" id="todayDate"></span>
+      <div class="user-chip" id="userChip" style="display:none" onclick="signOut()"></div>
+      <button class="btn btn-primary btn-sm" onclick="showView('adauga')">+ Adaugă</button>
+    </div>
+  </header>
+
+  <div class="content">
+
+  <!-- ══ DASHBOARD ══ -->
+  <div class="view active" id="view-dashboard">
+    <div id="budgetAlerts"></div>
+    <div class="dash-filter-bar">
+      <span style="font-size:12px;color:var(--text3);font-weight:500;text-transform:uppercase;letter-spacing:.06em">Perioadă:</span>
+      <button class="dash-period-btn active" onclick="setDashPeriod('month',this)">Luna curentă</button>
+      <button class="dash-period-btn" onclick="setDashPeriod('quarter',this)">Trimestru</button>
+      <button class="dash-period-btn" onclick="setDashPeriod('year',this)">An curent</button>
+      <button class="dash-period-btn" onclick="setDashPeriod('all',this)">Toate</button>
+    </div>
+    <div class="stat-grid" id="statGrid"></div>
+    <div class="invest-strip" id="dashInvestStrip">
+      <div class="invest-strip-title">
+        <span>◆ Patrimoniu — conturi & investiții</span>
+        <span onclick="showView('patrimoniu')" style="cursor:pointer;color:var(--accent);font-size:12px">Gestionează →</span>
+      </div>
+      <div class="invest-strip-accounts" id="dashInvestCards"></div>
+    </div>
+    <div class="charts-grid">
+      <div class="card">
+        <div class="section-header"><div class="section-title">Cheltuieli — ultimele 30 zile</div></div>
+        <div class="chart-wrap" style="height:220px"><canvas id="lineChart"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="section-header"><div class="section-title">Distribuție categorii</div></div>
+        <div id="donutLegend" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px"></div>
+        <div class="chart-wrap" style="height:190px"><canvas id="donutChart"></canvas></div>
+      </div>
+    </div>
+    <!-- HEATMAP -->
+    <div class="card" style="margin-bottom:1.5rem">
+      <div class="section-header"><div class="section-title">Heatmap cheltuieli — ultimele 90 zile</div></div>
+      <div id="heatmapWrap"></div>
+    </div>
+    <div class="card">
+      <div class="section-header">
+        <div class="section-title">Ultimele tranzacții</div>
+        <span class="section-sub" onclick="showView('tranzactii')" style="cursor:pointer;color:var(--accent)">Vezi toate →</span>
+      </div>
+      <table class="expenses-table">
+        <thead><tr><th>Data</th><th>Descriere</th><th>Categorie</th><th>Tip</th><th style="text-align:right">Sumă</th></tr></thead>
+        <tbody id="recentTbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ══ ADAUGĂ ══ -->
+  <div class="view" id="view-adauga">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;max-width:900px">
+      <div class="card" style="grid-column:1/-1">
+        <div class="modal-header" style="margin-bottom:1.25rem">
+          <div class="section-title">Înregistrează o intrare</div>
+        </div>
+        <div class="type-selector">
+          <div class="type-btn active-expense" id="typeExpBtn" onclick="setType('expense')">− Cheltuială</div>
+          <div class="type-btn" id="typeIncBtn" onclick="setType('income')">+ Venit</div>
+        </div>
+        <div class="form-grid">
+          <div class="form-group"><label>Sumă (lei)</label><input type="number" id="fAmount" placeholder="0.00" min="0" step="0.01"></div>
+          <div class="form-group"><label>Data</label><input type="date" id="fDate"></div>
+          <div class="form-group"><label>Categorie</label><select id="fCategory"></select></div>
+          <div class="form-group"><label>Tip plată</label>
+            <select id="fPayment">
+              <option value="cash">Numerar</option>
+              <option value="card">Card bancar</option>
+              <option value="transfer">Transfer</option>
+              <option value="online">Online</option>
+            </select>
+          </div>
+          <div class="form-group"><label>Etichetă</label>
+            <select id="fLabel">
+              <option value="">Fără etichetă</option>
+              <option value="important">⚑ Important</option>
+              <option value="discutabil">? Discutabil</option>
+              <option value="rambursabil">↩ Rambursabil</option>
+            </select>
+          </div>
+          <div class="form-group"><label>Descriere / notă</label><input type="text" id="fDesc" placeholder="ex: Cumpărături Lidl..."></div>
+          <div class="form-group full"><label>Note suplimentare</label><textarea id="fNote" placeholder="Detalii opționale..."></textarea></div>
+          <div class="form-group full" style="display:flex;align-items:center;gap:10px">
+            <input type="checkbox" id="fRecurring" style="width:auto;margin:0">
+            <label for="fRecurring" style="text-transform:none;font-size:14px;font-weight:400;color:var(--text2);cursor:pointer">Cheltuială / venit recurent</label>
+          </div>
+          <div class="form-group full" id="recurringFreqGroup" style="display:none">
+            <label>Frecvență</label>
+            <select id="fFreq">
+              <option value="daily">Zilnic</option>
+              <option value="weekly">Săptămânal</option>
+              <option value="monthly" selected>Lunar</option>
+              <option value="yearly">Anual</option>
+            </select>
+          </div>
+        </div>
+        <div style="margin-top:1.5rem;display:flex;gap:10px">
+          <button class="btn btn-primary" onclick="addEntry()">Salvează intrarea</button>
+          <button class="btn btn-ghost" onclick="clearForm()">Golește</button>
+        </div>
+      </div>
+      <div class="card" style="grid-column:1/-1">
+        <div class="section-header" style="margin-bottom:.75rem">
+          <div class="section-title">✦ Adaugă din text</div>
+          <span class="section-sub">Descrie cheltuielile cu cuvintele tale</span>
+        </div>
+        <textarea id="aiParseInput" placeholder="Ex: ieri am dat 45 lei pe benzină și 120 la Kaufland, săptămâna trecută 32 lei Netflix..." style="margin-bottom:10px;min-height:80px"></textarea>
+        <button class="btn btn-primary" onclick="parseAIText()">✦ Interpretează text</button>
+        <div id="aiParseResults" style="margin-top:12px"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ TRANZACȚII ══ -->
+  <div class="view" id="view-tranzactii">
+    <div class="filter-bar">
+      <input class="search-input" type="text" placeholder="Caută descriere..." id="searchInput" oninput="renderTransactions()">
+      <select id="filterCat" onchange="renderTransactions()"><option value="">Toate categoriile</option></select>
+      <select id="filterType" onchange="renderTransactions()">
+        <option value="">Toate tipurile</option>
+        <option value="expense">Cheltuieli</option>
+        <option value="income">Venituri</option>
+      </select>
+      <select id="filterLabel" onchange="renderTransactions()">
+        <option value="">Toate etichetele</option>
+        <option value="important">⚑ Important</option>
+        <option value="discutabil">? Discutabil</option>
+        <option value="rambursabil">↩ Rambursabil</option>
+      </select>
+      <select id="filterMonth" onchange="renderTransactions()"></select>
+      <button class="btn btn-ghost btn-sm" onclick="clearFilters()">✕ Resetează</button>
+    </div>
+    <div class="card" style="padding:0;overflow:hidden">
+      <table class="expenses-table" id="allTable">
+        <thead><tr>
+          <th onclick="sortBy('date')" style="cursor:pointer">Data ⇅</th>
+          <th>Descriere</th><th>Categorie</th><th>Plată</th><th>Etichetă</th>
+          <th onclick="sortBy('amount')" style="cursor:pointer;text-align:right">Sumă ⇅</th>
+          <th></th>
+        </tr></thead>
+        <tbody id="allTbody"></tbody>
+      </table>
+    </div>
+    <div style="margin-top:1rem;display:flex;justify-content:space-between;align-items:center">
+      <span id="filterSummary" style="font-size:13px;color:var(--text3)"></span>
+      <button class="btn btn-ghost btn-sm" onclick="exportCSV()">⬇ Export CSV</button>
+    </div>
+  </div>
+
+  <!-- ══ RAPOARTE ══ -->
+  <div class="view" id="view-rapoarte">
+    <div class="report-period-selector" id="reportPeriodSel">
+      <button class="period-btn active" onclick="setReportPeriod('week',this)">Această săptămână</button>
+      <button class="period-btn" onclick="setReportPeriod('month',this)">Această lună</button>
+      <button class="period-btn" onclick="setReportPeriod('lastmonth',this)">Luna trecută</button>
+      <button class="period-btn" onclick="setReportPeriod('year',this)">Acest an</button>
+      <button class="period-btn" onclick="setReportPeriod('all',this)">Toate timpurile</button>
+    </div>
+    <div class="stat-grid" id="reportStats"></div>
+    <div class="card" style="margin-bottom:1.5rem">
+      <div class="section-header"><div class="section-title">Detaliu pe categorii</div></div>
+      <table class="summary-table">
+        <thead><tr><th>Categorie</th><th>Nr.</th><th>Total</th><th>%</th></tr></thead>
+        <tbody id="reportCatBody"></tbody>
+        <tfoot id="reportCatFoot"></tfoot>
+      </table>
+    </div>
+    <div class="charts-grid">
+      <div class="card">
+        <div class="section-header"><div class="section-title">Cheltuieli vs Venituri</div></div>
+        <div class="chart-wrap" style="height:220px"><canvas id="reportBarChart"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="section-header"><div class="section-title">Trend zilnic</div></div>
+        <div class="chart-wrap" style="height:220px"><canvas id="reportLineChart"></canvas></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:1.5rem">
+      <div class="section-header"><div class="section-title">Comparație cu perioada precedentă</div></div>
+      <div id="comparisonTable"></div>
+    </div>
+    <div class="card" style="margin-top:1.5rem">
+      <div class="section-header"><div class="section-title">Previziune luna curentă</div></div>
+      <div id="previziuneContent"></div>
+    </div>
+  </div>
+
+  <!-- ══ STATISTICI ══ -->
+  <div class="view" id="view-statistici">
+    <div style="margin-bottom:1.5rem;display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn btn-primary btn-sm" onclick="openAddWidgetModal()">+ Adaugă grafic / tabel</button>
+      <button class="btn btn-ghost btn-sm" onclick="resetWidgets()">Resetează</button>
+    </div>
+    <div id="statsCanvas" class="stats-canvas"></div>
+    <div id="statsEmpty" style="display:none" class="empty-state">
+      <div class="empty-icon">▲</div>
+      <p>Apasă „+ Adaugă grafic / tabel" pentru a construi tabloul tău de statistici.</p>
+    </div>
+  </div>
+
+  <!-- ══ AI ASISTENT ══ -->
+  <div class="view" id="view-ai">
+    <div id="aiKeyBanner"></div>
+    <div style="display:grid;grid-template-columns:2fr 1fr;gap:1.5rem;max-width:1000px;flex-wrap:wrap">
+      <div class="card">
+        <div class="section-header" style="margin-bottom:1rem">
+          <div class="section-title">✦ Asistent financiar AI</div>
+          <span class="section-sub">Pune orice întrebare despre cheltuielile tale</span>
+        </div>
+        <div class="ai-chat-wrap">
+          <div class="ai-messages" id="aiMessages">
+            <div class="ai-msg assistant">Bună! Sunt asistentul tău financiar. Am acces la toate tranzacțiile tale și pot analiza cheltuielile, detecta pattern-uri și oferi sfaturi personalizate. Ce vrei să știi?</div>
+          </div>
+          <div class="ai-input-row">
+            <input type="text" id="aiChatInput" placeholder="Ex: Unde am cheltuit cel mai mult luna asta?" onkeydown="if(event.key==='Enter')sendAIMessage()">
+            <button class="btn btn-ai" onclick="sendAIMessage()" id="aiSendBtn">Trimite</button>
+          </div>
+        </div>
+        <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-ghost btn-sm" onclick="quickAI('Analizează cheltuielile mele din luna curentă și dă-mi sfaturi')">📊 Analiză lunară</button>
+          <button class="btn btn-ghost btn-sm" onclick="quickAI('Detectează pattern-uri neobișnuite sau cheltuieli care au crescut')">🔍 Detectează pattern-uri</button>
+          <button class="btn btn-ghost btn-sm" onclick="quickAI('Propune un plan de economisire bazat pe cheltuielile mele')">💡 Plan economii</button>
+          <button class="btn btn-ghost btn-sm" onclick="quickAI('Care sunt abonamentele mele și pot să reduc ceva?')">↻ Audit abonamente</button>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:1rem">
+        <div class="card">
+          <div class="section-title" style="font-size:15px;margin-bottom:1rem">📈 Insight rapid</div>
+          <div id="aiInsight" style="font-size:13px;color:var(--text2);line-height:1.6">
+            <span style="color:var(--text3)">Apasă „Analiză lunară" pentru un raport instant.</span>
+          </div>
+        </div>
+        <div class="card">
+          <div class="section-title" style="font-size:15px;margin-bottom:1rem">⚠ Alertă cheltuieli</div>
+          <div id="aiAlerts" style="font-size:13px;line-height:1.6"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ BUGETE ══ -->
+  <div class="view" id="view-bugete">
+    <div class="card" style="margin-bottom:1.5rem;max-width:680px">
+      <div class="section-header" style="margin-bottom:1rem">
+        <div class="section-title">Setează buget lunar</div>
+        <button class="btn btn-ghost btn-sm" onclick="suggestBudgets()">✦ Sugerează AI</button>
+      </div>
+      <div class="form-row">
+        <div class="form-group" style="flex:1"><label>Categorie</label><select id="budgetCat"></select></div>
+        <div class="form-group" style="width:130px"><label>Buget (lei)</label><input type="number" id="budgetAmount" placeholder="0" min="0"></div>
+        <button class="btn btn-primary" style="margin-bottom:1px" onclick="saveBudget()">Salvează</button>
+      </div>
+      <div id="suggestedBudgets" style="margin-top:12px"></div>
+    </div>
+    <div class="card">
+      <div class="section-header">
+        <div class="section-title">Status bugete — <span id="budgetMonth"></span></div>
+        <span class="section-sub" id="budgetMonthTotal"></span>
+      </div>
+      <div id="budgetList"></div>
+    </div>
+  </div>
+
+  <!-- ══ OBIECTIVE ══ -->
+  <div class="view" id="view-obiective">
+    <div class="card" style="margin-bottom:1.5rem;max-width:540px">
+      <div class="section-header" style="margin-bottom:1rem"><div class="section-title">Obiectiv nou de economisire</div></div>
+      <div class="form-grid">
+        <div class="form-group full"><label>Nume obiectiv</label><input type="text" id="goalName" placeholder="ex: Vacanță Grecia, Laptop nou..."></div>
+        <div class="form-group"><label>Sumă țintă (lei)</label><input type="number" id="goalTarget" placeholder="0" min="0"></div>
+        <div class="form-group"><label>Sumă deja economisită</label><input type="number" id="goalSaved" placeholder="0" min="0"></div>
+        <div class="form-group"><label>Termen limită</label><input type="date" id="goalDeadline"></div>
+        <div class="form-group"><label>Culoare</label>
+          <select id="goalColor">
+            <option value="#C84B2F">🔴 Roșu</option>
+            <option value="#2A6B4F">🟢 Verde</option>
+            <option value="#2C4A7C">🔵 Albastru</option>
+            <option value="#B5620E">🟡 Portocaliu</option>
+            <option value="#7B3FA0">🟣 Violet</option>
+          </select>
+        </div>
+      </div>
+      <div style="margin-top:1.25rem;display:flex;gap:10px">
+        <button class="btn btn-primary" onclick="saveGoal()">Adaugă obiectiv</button>
+      </div>
+    </div>
+    <div id="goalsList"></div>
+  </div>
+
+  <!-- ══ ABONAMENTE ══ -->
+  <div class="view" id="view-abonamente">
+    <div id="subTotalBar"></div>
+    <div class="card" style="margin-bottom:1.5rem">
+      <div class="section-header"><div class="section-title">Abonamente active detectate</div><span class="section-sub">Extrase din cheltuielile recurente</span></div>
+      <div class="sub-grid" id="subGrid"></div>
+      <div id="subEmpty" class="empty-state" style="display:none"><div class="empty-icon">↻</div><p>Nicio cheltuială recurentă marcată ca abonament.</p><p style="font-size:13px;margin-top:8px">Marchează cheltuielile ca „recurente" când le adaugi.</p></div>
+    </div>
+    <div class="card">
+      <div class="section-header"><div class="section-title">Calendar plăți lunare</div></div>
+      <div id="subCalendar"></div>
+    </div>
+  </div>
+
+  <!-- ══ RECURENTE ══ -->
+  <div class="view" id="view-recurente">
+    <div class="card">
+      <div class="section-header"><div class="section-title">Cheltuieli & venituri recurente</div></div>
+      <div id="recurentList"></div>
+    </div>
+  </div>
+
+  <!-- ══ PATRIMONIU ══ -->
+  <div class="view" id="view-patrimoniu">
+    <div style="margin-bottom:1.5rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
+      <p style="font-size:14px;color:var(--text3)">Urmărește valoarea conturilor tale de economii și investiții.</p>
+      <button class="btn btn-invest" onclick="openAddAccountModal()">+ Cont nou</button>
+    </div>
+    <div class="patrimony-grid" id="patrimonyGrid"></div>
+    <div id="patrimonyEmpty" class="empty-state" style="display:none">
+      <div class="empty-icon">◆</div>
+      <p>Nu ai niciun cont adăugat.</p>
+    </div>
+  </div>
+
+  <!-- ══ JURNAL ══ -->
+  <div class="view" id="view-jurnal">
+    <div class="card" style="margin-bottom:1.5rem;max-width:600px">
+      <div class="section-header" style="margin-bottom:1rem"><div class="section-title">Notă pentru azi</div></div>
+      <textarea id="journalInput" placeholder="Cum a fost ziua financiar? Ce ai cumpărat? Ce simți?" style="min-height:100px;margin-bottom:10px"></textarea>
+      <button class="btn btn-primary" onclick="saveJournal()">Salvează nota</button>
+    </div>
+    <div id="journalList"></div>
+  </div>
+
+  <!-- ══ CATEGORII ══ -->
+  <div class="view" id="view-categorii">
+    <div class="card" style="margin-bottom:1.5rem;max-width:480px">
+      <div class="section-header" style="margin-bottom:1rem"><div class="section-title">Categorie nouă</div></div>
+      <div class="form-grid">
+        <div class="form-group"><label>Nume</label><input type="text" id="newCatName" placeholder="ex: Animale de companie"></div>
+        <div class="form-group"><label>Emoji / icon</label><input type="text" id="newCatIcon" placeholder="🐶" maxlength="2"></div>
+        <div class="form-group"><label>Culoare text</label><input type="color" id="newCatColor" value="#C84B2F" style="height:42px;padding:.25rem .5rem;cursor:pointer"></div>
+        <div class="form-group"><label>Culoare fundal</label><input type="color" id="newCatBg" value="#FDF2EF" style="height:42px;padding:.25rem .5rem;cursor:pointer"></div>
+      </div>
+      <div style="margin-top:1.25rem"><button class="btn btn-primary" onclick="saveCustomCat()">Adaugă categorie</button></div>
+    </div>
+    <div class="card">
+      <div class="section-header"><div class="section-title">Categorii personalizate</div></div>
+      <div id="customCatList"></div>
+    </div>
+  </div>
+
+  <!-- ══ IMPORT ══ -->
+  <div class="view" id="view-import">
+    <div class="card" style="max-width:600px;margin-bottom:1.5rem">
+      <div class="section-header" style="margin-bottom:1rem"><div class="section-title">Import CSV / extras de cont</div></div>
+      <div class="import-zone" id="importZone" onclick="document.getElementById('csvFile').click()" ondragover="event.preventDefault();this.classList.add('dragover')" ondragleave="this.classList.remove('dragover')" ondrop="handleDrop(event)">
+        <div style="font-size:32px;margin-bottom:8px">⬆</div>
+        <div style="font-size:14px;font-weight:500">Trage fișierul CSV aici sau apasă să selectezi</div>
+        <div style="font-size:12px;margin-top:4px">Formate acceptate: CSV cu virgulă sau punct și virgulă</div>
+      </div>
+      <input type="file" id="csvFile" accept=".csv" style="display:none" onchange="handleCSVFile(this.files[0])">
+    </div>
+    <div id="importPreview"></div>
+  </div>
+
+  </div><!-- end .content -->
+</main>
+</div><!-- end .app -->
+
+<!-- MODALS -->
+<div class="modal-overlay" id="editModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Editează intrarea</div>
+      <button class="modal-close" onclick="closeModal('editModal')">×</button>
+    </div>
+    <div class="type-selector">
+      <div class="type-btn active-expense" id="editTypeExpBtn" onclick="setEditType('expense')">− Cheltuială</div>
+      <div class="type-btn" id="editTypeIncBtn" onclick="setEditType('income')">+ Venit</div>
+    </div>
+    <div class="form-grid">
+      <div class="form-group"><label>Sumă (lei)</label><input type="number" id="eAmount" min="0" step="0.01"></div>
+      <div class="form-group"><label>Data</label><input type="date" id="eDate"></div>
+      <div class="form-group"><label>Categorie</label><select id="eCategory"></select></div>
+      <div class="form-group"><label>Tip plată</label>
+        <select id="ePayment">
+          <option value="cash">Numerar</option><option value="card">Card bancar</option>
+          <option value="transfer">Transfer</option><option value="online">Online</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Etichetă</label>
+        <select id="eLabel">
+          <option value="">Fără etichetă</option><option value="important">⚑ Important</option>
+          <option value="discutabil">? Discutabil</option><option value="rambursabil">↩ Rambursabil</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Descriere</label><input type="text" id="eDesc"></div>
+      <div class="form-group full"><label>Note</label><textarea id="eNote"></textarea></div>
+    </div>
+    <input type="hidden" id="eId">
+    <div style="margin-top:1.5rem;display:flex;gap:10px">
+      <button class="btn btn-primary" onclick="saveEdit()">Salvează</button>
+      <button class="btn btn-ghost" onclick="closeModal('editModal')">Anulează</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="confirmModal">
+  <div class="modal" style="max-width:380px">
+    <div class="modal-header">
+      <div class="modal-title">Confirmare ștergere</div>
+      <button class="modal-close" onclick="closeModal('confirmModal')">×</button>
+    </div>
+    <p style="font-size:14px;color:var(--text2);margin-bottom:1.5rem">Ești sigur că vrei să ștergi această intrare? Acțiunea nu poate fi anulată.</p>
+    <div style="display:flex;gap:10px">
+      <button class="btn btn-primary" style="background:var(--accent)" onclick="confirmDelete()">Șterge</button>
+      <button class="btn btn-ghost" onclick="closeModal('confirmModal')">Anulează</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="addWidgetModal">
+  <div class="modal" style="max-width:600px">
+    <div class="modal-header">
+      <div class="modal-title">Adaugă statistică</div>
+      <button class="modal-close" onclick="closeModal('addWidgetModal')">×</button>
+    </div>
+    <div id="widgetOptionsList"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="addAccountModal">
+  <div class="modal" style="max-width:480px">
+    <div class="modal-header">
+      <div class="modal-title" id="accountModalTitle">Cont nou</div>
+      <button class="modal-close" onclick="closeModal('addAccountModal')">×</button>
+    </div>
+    <div class="form-grid">
+      <div class="form-group full"><label>Nume cont</label><input type="text" id="acName" placeholder="ex: Revolut Savings, XTB EUR..."></div>
+      <div class="form-group"><label>Tip cont</label>
+        <select id="acType">
+          <option value="savings">💰 Economii</option><option value="stocks">📈 Acțiuni</option>
+          <option value="crypto">₿ Crypto</option><option value="cash">🏦 Cont curent</option>
+          <option value="other">◈ Altele</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Monedă</label>
+        <select id="acCurrency">
+          <option value="RON">RON</option><option value="EUR">EUR</option>
+          <option value="USD">USD</option><option value="GBP">GBP</option><option value="CHF">CHF</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Valoare inițială</label><input type="number" id="acValue" placeholder="0.00" min="0" step="0.01"></div>
+      <div class="form-group"><label>Culoare accent</label>
+        <select id="acColor">
+          <option value="#2C4A7C">🔵 Albastru</option><option value="#2A6B4F">🟢 Verde</option>
+          <option value="#C84B2F">🔴 Roșu</option><option value="#B5620E">🟡 Portocaliu</option>
+          <option value="#7B3FA0">🟣 Violet</option><option value="#0F6E8A">🩵 Teal</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Emoji / icon</label><input type="text" id="acIcon" placeholder="💰" maxlength="2"></div>
+      <div class="form-group full"><label>Notă (opțional)</label><input type="text" id="acNote" placeholder="ex: Fond de urgențe..."></div>
+    </div>
+    <input type="hidden" id="acEditId">
+    <div style="margin-top:1.5rem;display:flex;gap:10px">
+      <button class="btn btn-invest" onclick="saveAccount()">Salvează contul</button>
+      <button class="btn btn-ghost" onclick="closeModal('addAccountModal')">Anulează</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="updateValueModal">
+  <div class="modal" style="max-width:460px">
+    <div class="modal-header">
+      <div class="modal-title" id="updateModalTitle">Actualizează valoarea</div>
+      <button class="modal-close" onclick="closeModal('updateValueModal')">×</button>
+    </div>
+    <div style="background:var(--surface2);border-radius:var(--radius-sm);padding:1rem;margin-bottom:1.25rem">
+      <div style="font-size:12px;color:var(--text3);margin-bottom:4px">Valoare curentă</div>
+      <div style="font-family:var(--font-mono);font-size:24px;font-weight:500" id="updateCurrentVal">—</div>
+    </div>
+    <div class="form-grid">
+      <div class="form-group full"><label>Tip modificare</label>
+        <select id="uvType" onchange="updateTypeChanged()">
+          <option value="set">📌 Setează noua valoare totală</option>
+          <option value="add">➕ Adaugă bani / depozit</option>
+          <option value="sub">➖ Retrage bani</option>
+          <option value="gain">📈 Creștere valoare (profit)</option>
+          <option value="loss">📉 Scădere valoare (pierdere)</option>
+          <option value="rebalance">⚖️ Reechilibrare</option>
+        </select>
+      </div>
+      <div class="form-group full">
+        <label id="uvLabel">Noua valoare totală</label>
+        <input type="number" id="uvValue" placeholder="0.00" min="0" step="0.01">
+      </div>
+      <div class="form-group full"><label>Data</label><input type="date" id="uvDate"></div>
+      <div class="form-group full"><label>Notă (opțional)</label><input type="text" id="uvNote" placeholder="ex: Dividend primit..."></div>
+    </div>
+    <input type="hidden" id="uvAccountId">
+    <div style="margin-top:1.5rem;display:flex;gap:10px">
+      <button class="btn btn-invest" onclick="saveAccountUpdate()">Salvează</button>
+      <button class="btn btn-ghost" onclick="closeModal('updateValueModal')">Anulează</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="confirmAccountModal">
+  <div class="modal" style="max-width:380px">
+    <div class="modal-header">
+      <div class="modal-title">Șterge contul</div>
+      <button class="modal-close" onclick="closeModal('confirmAccountModal')">×</button>
+    </div>
+    <p style="font-size:14px;color:var(--text2);margin-bottom:1.5rem">Ești sigur? Se vor șterge contul și tot istoricul.</p>
+    <div style="display:flex;gap:10px">
+      <button class="btn btn-primary" style="background:var(--accent)" onclick="confirmDeleteAccount()">Șterge</button>
+      <button class="btn btn-ghost" onclick="closeModal('confirmAccountModal')">Anulează</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- LOGIN OVERLAY -->
+<div class="login-overlay" id="loginOverlay">
+  <div class="login-box">
+    <div class="login-title">Monedă<span style="color:var(--accent)">.</span></div>
+    <div class="login-sub">Jurnal de cheltuieli · sincronizat pe toate dispozitivele</div>
+    <button class="btn-google" onclick="signInWithGoogle()">
+      <svg width="18" height="18" viewBox="0 0 18 18"><path fill="#4285F4" d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.875 2.684-6.615z"/><path fill="#34A853" d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18z"/><path fill="#FBBC05" d="M3.964 10.71A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.042l3.007-2.332z"/><path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.958L3.964 6.29C4.672 4.163 6.656 3.58 9 3.58z"/></svg>
+      Intră cu Google
+    </button>
+    <div style="margin-top:1.5rem;font-size:11px;color:var(--text3)">Datele tale sunt private și sincronizate în timp real</div>
+  </div>
+</div>
+<div class="sync-indicator" id="syncIndicator" style="display:none">
+  <div class="sync-dot" id="syncDot"></div>
+  <span id="syncText">sincronizat</span>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ══ STORAGE KEYS ══
+const SK={
+  entries:'moneda_v2_entries',budgets:'moneda_v2_budgets',goals:'moneda_v2_goals',
+  journal:'moneda_v2_journal',customCats:'moneda_v2_custom_cats',widgets:'moneda_v2_widgets',
+  accounts:'moneda_v2_accounts',apiKey:'moneda_v2_apikey',theme:'moneda_v2_theme',
+  chatHistory:'moneda_v2_chat'
+};
+
+let entries=[],budgets={},goals=[],journalEntries={},customCats=[],widgets=[],accounts=[];
+let currentType='expense',editType='expense';
+let sortField='date',sortDir=-1;
+let reportPeriod='month',dashPeriod='month';
+let pendingDeleteId=null,pendingDeleteAccountId=null;
+let chartInstances={};
+let chatHistory=[];
+
+// ══ CATEGORIES ══
+const BASE_CATEGORIES=[
+  {id:'mancare',label:'Mâncare & Restaurant',icon:'🍽',color:'#C84B2F',bg:'#FDF2EF'},
+  {id:'transport',label:'Transport & Combustibil',icon:'🚗',color:'#B5620E',bg:'#FDF3E6'},
+  {id:'utilitati',label:'Utilități & Facturi',icon:'💡',color:'#2C4A7C',bg:'#EEF2FA'},
+  {id:'sanatate',label:'Sănătate & Farmacie',icon:'💊',color:'#2A6B4F',bg:'#EEF6F2'},
+  {id:'distractie',label:'Distracție & Hobby',icon:'🎭',color:'#7B3FA0',bg:'#F5EDFB'},
+  {id:'shopping',label:'Shopping & Haine',icon:'👗',color:'#A0395A',bg:'#FBF0F4'},
+  {id:'educatie',label:'Educație & Cărți',icon:'📚',color:'#1A6E8A',bg:'#EAF4F8'},
+  {id:'locuinta',label:'Locuință & Chirie',icon:'🏠',color:'#4A6741',bg:'#EFF5EE'},
+  {id:'abonamente',label:'Abonamente & Software',icon:'📱',color:'#444441',bg:'#F4F2ED'},
+  {id:'vacanta',label:'Vacanță & Călătorii',icon:'✈',color:'#0F6E56',bg:'#EEF6F2'},
+  {id:'venit',label:'Salariu & Venituri',icon:'💰',color:'#2A6B4F',bg:'#EEF6F2'},
+  {id:'altele',label:'Altele',icon:'◈',color:'#5C5A54',bg:'#F4F2ED'},
+];
+function allCategories(){return[...BASE_CATEGORIES,...customCats];}
+function getCat(id){return allCategories().find(c=>c.id===id)||BASE_CATEGORIES[BASE_CATEGORIES.length-1];}
+
+// ══ FIREBASE CONFIG ══
+// 👇 PUNE AICI datele tale din Firebase Console (Project Settings → General → Your apps)
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyCr8YS22Ca6yjDEnoglEhLy7waP4wLDNcE",
+  authDomain: "finantele-25067.firebaseapp.com",
+  databaseURL: "https://finantele-25067-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "finantele-25067",
+  storageBucket: "finantele-25067.firebasestorage.app",
+  messagingSenderId: "647515896706",
+  appId: "1:647515896706:web:aa1e21414bee6621362d9b"
+};
+firebase.initializeApp(FIREBASE_CONFIG);
+const fbDb = firebase.database();
+const fbAuth = firebase.auth();
+const googleProvider = new firebase.auth.GoogleAuthProvider();
+let currentUserId = null;
+let fbListener = null;
+
+function getDbPath(){ return currentUserId ? `moneda/${currentUserId}/v2` : null; }
+
+// ══ AUTH ══
+function signInWithGoogle(){
+  fbAuth.signInWithPopup(googleProvider).catch(e=>showToast('Eroare autentificare: '+e.message,'⚠'));
+}
+function signOut(){
+  if(confirm('Ieși din cont?')){fbAuth.signOut();}
+}
+
+fbAuth.onAuthStateChanged(user => {
+  if(user){
+    currentUserId = user.uid;
+    document.getElementById('loginOverlay').style.display = 'none';
+    document.getElementById('syncIndicator').style.display = 'flex';
+    // Show user chip in topbar
+    const chip = document.getElementById('userChip');
+    if(chip){
+      chip.innerHTML = `<img src="${user.photoURL||''}" onerror="this.style.display='none'"> ${user.displayName||user.email} <span style="color:var(--text3)">· ieși</span>`;
+      chip.style.display = 'flex';
+    }
+    // Migrate from localStorage on first login
+    migrateFromLocalStorage().then(() => {
+      startRealtimeSync();
+      initApp();
+    });
+  } else {
+    currentUserId = null;
+    if(fbListener){ fbListener(); fbListener=null; }
+    document.getElementById('loginOverlay').style.display = 'flex';
+    document.getElementById('syncIndicator').style.display = 'none';
+    const chip = document.getElementById('userChip');
+    if(chip) chip.style.display = 'none';
+  }
+});
+
+async function migrateFromLocalStorage(){
+  const snap = await fbDb.ref(getDbPath()).once('value');
+  if(snap.val()) return; // deja are date in Firebase
+  // Citeste din localStorage
+  function safe(key,def){try{return JSON.parse(localStorage.getItem(key))||def;}catch{return def;}}
+  const localEntries = safe(SK.entries,[]);
+  if(!localEntries.length) return; // nu are nimic de migrat
+  const payload = {
+    entries: safe(SK.entries,[]),
+    budgets: safe(SK.budgets,{}),
+    goals: safe(SK.goals,[]),
+    journal: safe(SK.journal,{}),
+    customCats: safe(SK.customCats,[]),
+    widgets: safe(SK.widgets,[]),
+    accounts: safe(SK.accounts,[]),
+    chat: safe(SK.chatHistory,[]).slice(-50)
+  };
+  await fbDb.ref(getDbPath()).set(payload);
+  showToast('Date locale migrate în cloud ✓','☁');
+}
+
+function startRealtimeSync(){
+  if(fbListener){ fbListener(); }
+  const path = getDbPath();
+  if(!path) return;
+  fbListener = fbDb.ref(path).on('value', snap => {
+    const d = snap.val() || {};
+    entries      = d.entries      || [];
+    budgets      = d.budgets      || {};
+    goals        = d.goals        || [];
+    journalEntries = d.journal    || {};
+    customCats   = d.customCats   || [];
+    widgets      = d.widgets      || [];
+    accounts     = d.accounts     || [];
+    chatHistory  = d.chat         || [];
+    // Re-render view curenta
+    const activeView = document.querySelector('.view.active');
+    if(activeView){
+      const name = activeView.id.replace('view-','');
+      refreshView(name);
+    }
+    setSyncStatus('ok');
+  }, err => {
+    setSyncStatus('err');
+    console.warn('Sync error:', err);
+  });
+}
+
+function setSyncStatus(status){
+  const dot = document.getElementById('syncDot');
+  const txt = document.getElementById('syncText');
+  if(!dot) return;
+  if(status==='syncing'){dot.className='sync-dot syncing';txt.textContent='se salvează...';}
+  else if(status==='ok'){dot.className='sync-dot';txt.textContent='sincronizat';}
+  else{dot.className='sync-dot';dot.style.background='var(--accent)';txt.textContent='eroare sync';}
+}
+
+// ══ STORAGE ══
+let saveTimer = null;
+function saveData(){
+  const path = getDbPath();
+  if(!path){ console.warn('Nu ești autentificat'); return; }
+  setSyncStatus('syncing');
+  const payload = {
+    entries, budgets, goals,
+    journal: journalEntries,
+    customCats, widgets, accounts,
+    chat: chatHistory.slice(-50)
+  };
+  // Debounce: salvează la 800ms după ultima modificare
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    fbDb.ref(path).set(payload)
+      .then(()=>setSyncStatus('ok'))
+      .catch(e=>{ setSyncStatus('err'); console.warn('Save error:',e); });
+  }, 800);
+  // Și salvează local ca backup
+  try{
+    localStorage.setItem(SK.entries,JSON.stringify(entries));
+    localStorage.setItem(SK.accounts,JSON.stringify(accounts));
+  }catch(e){}
+}
+
+function loadData(){
+  // Nu mai e nevoie - datele vin prin startRealtimeSync()
+  // Aceasta functie e pastrata pentru compatibilitate
+}
+
+function getApiKey(){return localStorage.getItem(SK.apiKey)||'';}
+function setApiKey(k){localStorage.setItem(SK.apiKey,k.trim());}
+
+// ══ AI HELPER ══
+async function callAI(systemPrompt,userMessage,maxTokens=800){
+  const key=getApiKey();
+  if(!key)throw new Error('NO_KEY');
+  const resp=await fetch('https://api.anthropic.com/v1/messages',{
+    method:'POST',
+    headers:{'Content-Type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+    body:JSON.stringify({
+      model:'claude-sonnet-4-20250514',max_tokens:maxTokens,
+      system:systemPrompt,
+      messages:[{role:'user',content:userMessage}]
+    })
+  });
+  if(!resp.ok){const e=await resp.json();throw new Error(e.error?.message||'API Error '+resp.status);}
+  const data=await resp.json();
+  return data.content?.[0]?.text||'';
+}
+
+function buildFinancialContext(){
+  const now=new Date();const ym=currentYM();
+  const monthExp=entries.filter(e=>getMonth(e.date)===ym&&e.type==='expense');
+  const monthInc=entries.filter(e=>getMonth(e.date)===ym&&e.type==='income');
+  const catTotals={};monthExp.forEach(e=>{catTotals[e.category]=(catTotals[e.category]||0)+e.amount;});
+  const topCats=Object.entries(catTotals).sort((a,b)=>b[1]-a[1]).slice(0,6)
+    .map(([k,v])=>`${getCat(k).label}: ${v.toFixed(0)} lei`).join(', ');
+  const totalExp=monthExp.reduce((s,e)=>s+e.amount,0);
+  const totalInc=monthInc.reduce((s,e)=>s+e.amount,0);
+  const allMonths=[...new Set(entries.map(e=>getMonth(e.date)))].sort().slice(-6);
+  const monthlyData=allMonths.map(m=>{
+    const exp=entries.filter(e=>getMonth(e.date)===m&&e.type==='expense').reduce((s,e)=>s+e.amount,0);
+    const inc=entries.filter(e=>getMonth(e.date)===m&&e.type==='income').reduce((s,e)=>s+e.amount,0);
+    return `${m}: cheltuieli ${exp.toFixed(0)} lei, venituri ${inc.toFixed(0)} lei`;
+  }).join('\n');
+  const recurring=entries.filter(e=>e.recurring).map(e=>`${e.desc} (${e.amount} lei/${e.freq})`).join(', ');
+  return `Ești un asistent financiar personal. Ai acces la datele financiare ale utilizatorului.
+
+DATE LUNA CURENTĂ (${ym}):
+- Total cheltuieli: ${totalExp.toFixed(2)} lei
+- Total venituri: ${totalInc.toFixed(2)} lei
+- Balanță: ${(totalInc-totalExp).toFixed(2)} lei
+- Top categorii cheltuieli: ${topCats||'Nicio dată'}
+
+ISTORIC LUNAR (ultimele 6 luni):
+${monthlyData||'Nicio dată'}
+
+CHELTUIELI RECURENTE: ${recurring||'Niciuna'}
+
+Total intrări în baza de date: ${entries.length}
+
+Răspunde în română, concis și util. Folosește cifre concrete din date. Nu inventa date.`;
+}
+
+// ══ INIT ══
+function initApp(){
+  document.getElementById('todayDate').textContent=new Date().toLocaleDateString('ro-RO',{day:'numeric',month:'long',year:'numeric'});
+  document.getElementById('fDate').value=new Date().toISOString().split('T')[0];
+  document.getElementById('uvDate').value=new Date().toISOString().split('T')[0];
+  populateCategorySelects();
+  populateMonthFilter();
+  showView('dashboard');
+  document.getElementById('fRecurring').addEventListener('change',e=>{
+    document.getElementById('recurringFreqGroup').style.display=e.target.checked?'block':'none';
+  });
+  const savedTheme=localStorage.getItem(SK.theme);
+  if(savedTheme==='dark'){document.documentElement.setAttribute('data-theme','dark');document.getElementById('themeLabel').textContent='Mod luminos';}
+}
+function init(){
+  // init() e acum controlat de Firebase auth listener
+  // Se apeleaza automat dupa autentificare
+}
+
+// ══ NAV ══
+const VIEW_TITLES={dashboard:'Tablou de bord',adauga:'Adaugă intrare',tranzactii:'Toate tranzacțiile',rapoarte:'Rapoarte',statistici:'Statistici personalizate',ai:'Asistent AI',bugete:'Bugete lunare',obiective:'Obiective economii',abonamente:'Abonamente',recurente:'Cheltuieli recurente',patrimoniu:'Conturi & Investiții',jurnal:'Jurnal zilnic',categorii:'Categorii personalizate',import:'Import CSV'};
+function showView(name){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  const v=document.getElementById('view-'+name);if(v)v.classList.add('active');
+  const ni=document.querySelector(`.nav-item[onclick="showView('${name}')"]`);if(ni)ni.classList.add('active');
+  document.getElementById('pageTitle').textContent=VIEW_TITLES[name]||name;
+  closeSidebar();refreshView(name);
+}
+function refreshView(name){
+  if(name==='dashboard')renderDashboard();
+  else if(name==='tranzactii'){renderTransactions();populateCategoryFilter();}
+  else if(name==='rapoarte')renderReport();
+  else if(name==='statistici')renderStatistici();
+  else if(name==='ai'){renderAIView();}
+  else if(name==='bugete')renderBudgets();
+  else if(name==='obiective')renderGoals();
+  else if(name==='abonamente')renderAbonamente();
+  else if(name==='recurente')renderRecurring();
+  else if(name==='patrimoniu')renderPatrimoniu();
+  else if(name==='jurnal')renderJournal();
+  else if(name==='categorii')renderCustomCats();
+}
+
+// ══ HELPERS ══
+function fmtMoney(n){return new Intl.NumberFormat('ro-RO',{minimumFractionDigits:2,maximumFractionDigits:2}).format(n)+' lei';}
+function fmtCurrency(n,cur){const sym={RON:'lei',EUR:'€',USD:'$',GBP:'£',CHF:'CHF'};return `${n.toLocaleString('ro-RO',{minimumFractionDigits:2,maximumFractionDigits:2})} ${sym[cur]||cur}`;}
+function fmtDate(d){return new Date(d+'T00:00').toLocaleDateString('ro-RO',{day:'2-digit',month:'short',year:'numeric'});}
+function getMonth(d){return d.substring(0,7);}
+function currentYM(){const n=new Date();return`${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}`;}
+function prevYM(){const n=new Date(new Date().getFullYear(),new Date().getMonth()-1,1);return`${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}`;}
+function showToast(msg,icon='✓'){const t=document.getElementById('toast');t.innerHTML=`<span>${icon}</span> ${msg}`;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2800);}
+function destroyChart(id){if(chartInstances[id]){chartInstances[id].destroy();delete chartInstances[id];}}
+function isDark(){return document.documentElement.getAttribute('data-theme')==='dark';}
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+function openModal(id){document.getElementById(id).classList.add('open');}
+function getSymbol(c){return{RON:'lei ',EUR:'€',USD:'$',GBP:'£',CHF:'CHF '}[c]||c+' ';}
+
+// ══ CATEGORY SELECTS ══
+function populateCategorySelects(){
+  ['fCategory','eCategory','budgetCat'].forEach(id=>{
+    const s=document.getElementById(id);if(!s)return;
+    s.innerHTML='';
+    allCategories().forEach(c=>{const o=document.createElement('option');o.value=c.id;o.textContent=c.icon+'  '+c.label;s.appendChild(o);});
+  });
+}
+function populateCategoryFilter(){
+  const s=document.getElementById('filterCat');
+  s.innerHTML='<option value="">Toate categoriile</option>';
+  allCategories().forEach(c=>{const o=document.createElement('option');o.value=c.id;o.textContent=c.icon+' '+c.label;s.appendChild(o);});
+}
+function populateMonthFilter(){
+  const s=document.getElementById('filterMonth');
+  s.innerHTML='<option value="">Toate lunile</option>';
+  const months=[...new Set(entries.map(e=>getMonth(e.date)))].sort().reverse();
+  months.forEach(m=>{const o=document.createElement('option');o.value=m;const[y,mo]=m.split('-');o.textContent=new Date(+y,+mo-1,1).toLocaleDateString('ro-RO',{month:'long',year:'numeric'});s.appendChild(o);});
+}
+
+// ══ ENTRY TYPE ══
+function setType(t){currentType=t;document.getElementById('typeExpBtn').className='type-btn'+(t==='expense'?' active-expense':'');document.getElementById('typeIncBtn').className='type-btn'+(t==='income'?' active-income':'');}
+function setEditType(t){editType=t;document.getElementById('editTypeExpBtn').className='type-btn'+(t==='expense'?' active-expense':'');document.getElementById('editTypeIncBtn').className='type-btn'+(t==='income'?' active-income':'');}
+
+// ══ ADD ENTRY ══
+function addEntry(){
+  const amount=parseFloat(document.getElementById('fAmount').value);
+  const date=document.getElementById('fDate').value;
+  const category=document.getElementById('fCategory').value;
+  const desc=document.getElementById('fDesc').value.trim();
+  const note=document.getElementById('fNote').value.trim();
+  const payment=document.getElementById('fPayment').value;
+  const label=document.getElementById('fLabel').value;
+  const recurring=document.getElementById('fRecurring').checked;
+  const freq=document.getElementById('fFreq').value;
+  if(!amount||amount<=0){showToast('Introduceți o sumă validă','⚠');return;}
+  if(!date){showToast('Selectați o dată','⚠');return;}
+  const entry={id:Date.now(),type:currentType,amount,date,category,desc:desc||getCat(category).label,note,payment,label,recurring,freq:recurring?freq:null};
+  entries.unshift(entry);saveData();populateMonthFilter();
+  showToast(currentType==='expense'?'Cheltuială adăugată':'Venit adăugat');
+  clearForm();
+}
+function clearForm(){
+  document.getElementById('fAmount').value='';document.getElementById('fDesc').value='';document.getElementById('fNote').value='';document.getElementById('fLabel').value='';
+  document.getElementById('fDate').value=new Date().toISOString().split('T')[0];
+  document.getElementById('fRecurring').checked=false;document.getElementById('recurringFreqGroup').style.display='none';
+}
+
+// ══ DELETE ══
+function deleteEntry(id){pendingDeleteId=id;openModal('confirmModal');}
+function confirmDelete(){
+  if(pendingDeleteId){entries=entries.filter(e=>e.id!==pendingDeleteId);saveData();pendingDeleteId=null;closeModal('confirmModal');renderDashboard();renderTransactions();showToast('Intrare ștearsă','×');}
+}
+
+// ══ EDIT ══
+function editEntry(id){
+  const e=entries.find(x=>x.id===id);if(!e)return;
+  populateCategorySelects();
+  document.getElementById('eId').value=id;document.getElementById('eAmount').value=e.amount;document.getElementById('eDate').value=e.date;
+  document.getElementById('eCategory').value=e.category;document.getElementById('ePayment').value=e.payment||'cash';
+  document.getElementById('eLabel').value=e.label||'';document.getElementById('eDesc').value=e.desc;document.getElementById('eNote').value=e.note||'';
+  setEditType(e.type);openModal('editModal');
+}
+function saveEdit(){
+  const id=parseInt(document.getElementById('eId').value);const idx=entries.findIndex(e=>e.id===id);if(idx===-1)return;
+  entries[idx]={...entries[idx],type:editType,amount:parseFloat(document.getElementById('eAmount').value)||entries[idx].amount,date:document.getElementById('eDate').value,category:document.getElementById('eCategory').value,payment:document.getElementById('ePayment').value,label:document.getElementById('eLabel').value,desc:document.getElementById('eDesc').value.trim()||entries[idx].desc,note:document.getElementById('eNote').value.trim()};
+  saveData();closeModal('editModal');renderDashboard();renderTransactions();showToast('Intrare actualizată');
+}
+function duplicateEntry(id){
+  const e=entries.find(x=>x.id===id);if(!e)return;
+  entries.unshift({...e,id:Date.now(),date:new Date().toISOString().split('T')[0]});
+  saveData();showToast('Intrare duplicată','⧉');renderTransactions();renderDashboard();
+}
+
+// ══ RENDER HELPERS ══
+function catBadge(catId){const c=getCat(catId);return`<span class="cat-badge" style="background:${c.bg};color:${c.color}">${c.icon} ${c.label}</span>`;}
+function labelBadge(lbl){if(!lbl)return'';const map={important:'⚑ Important',discutabil:'? Discutabil',rambursabil:'↩ Rambursabil'};return`<span class="label-badge label-${lbl}">${map[lbl]||lbl}</span>`;}
+function entryRow(e,withNote=false){
+  const sign=e.type==='expense'?'-':'+';const cls=e.type==='expense'?'amount-negative':'amount-positive';
+  const recBadge=e.recurring?`<span class="rec-badge" style="margin-left:5px">↻</span>`:'';
+  return`<tr>
+    <td style="color:var(--text3);font-size:13px;white-space:nowrap">${fmtDate(e.date)}</td>
+    <td><strong style="font-weight:500">${e.desc}</strong>${recBadge}${e.note?`<br><small style="color:var(--text3)">${e.note}</small>`:''}</td>
+    <td>${catBadge(e.category)}</td>
+    ${withNote?`<td style="font-size:13px;color:var(--text3)">${e.payment||''}</td><td>${labelBadge(e.label)}</td>`:''}
+    <td style="text-align:right;white-space:nowrap"><span class="amount-cell ${cls}">${sign}${fmtMoney(e.amount)}</span></td>
+    <td style="white-space:nowrap">
+      <button class="action-btn" onclick="editEntry(${e.id})" title="Editează">✎</button>
+      <button class="action-btn" onclick="duplicateEntry(${e.id})" title="Duplică">⧉</button>
+      <button class="del-btn" onclick="deleteEntry(${e.id})" title="Șterge">×</button>
+    </td>
+  </tr>`;
+}
+
+// ══ DASHBOARD ══
+function setDashPeriod(p,btn){dashPeriod=p;document.querySelectorAll('.dash-period-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');renderDashboard();}
+function getDashEntries(){
+  const now=new Date();const today=now.toISOString().split('T')[0];const ym=currentYM();
+  if(dashPeriod==='month')return entries.filter(e=>getMonth(e.date)===ym);
+  if(dashPeriod==='quarter'){const q=new Date(now.getFullYear(),Math.floor(now.getMonth()/3)*3,1).toISOString().split('T')[0];return entries.filter(e=>e.date>=q&&e.date<=today);}
+  if(dashPeriod==='year')return entries.filter(e=>e.date.startsWith(String(now.getFullYear())));
+  return entries;
+}
+function renderDashboard(){
+  const now=new Date();const ym=currentYM();const pym=prevYM();
+  const data=getDashEntries();const prevMonthData=entries.filter(e=>getMonth(e.date)===pym);
+  const expenses=data.filter(e=>e.type==='expense');const incomes=data.filter(e=>e.type==='income');
+  const totalExp=expenses.reduce((s,e)=>s+e.amount,0);const totalInc=incomes.reduce((s,e)=>s+e.amount,0);
+  const balance=totalInc-totalExp;
+  const avgDaily=expenses.length?totalExp/new Date(now.getFullYear(),now.getMonth()+1,0).getDate():0;
+  const prevExp=prevMonthData.filter(e=>e.type==='expense').reduce((s,e)=>s+e.amount,0);
+  const prevInc=prevMonthData.filter(e=>e.type==='income').reduce((s,e)=>s+e.amount,0);
+  const totalAll=entries.reduce((s,e)=>s+(e.type==='expense'?e.amount:0),0);
+  function delta(curr,prev){if(!prev)return'';const d=curr-prev;const pct=Math.round(Math.abs(d)/prev*100);const sign=d>=0?'+':'';const cls=d>=0?'neg':'pos';return`<div class="stat-delta ${cls}">${sign}${pct}% vs luna trecută</div>`;}
+  document.getElementById('statGrid').innerHTML=`
+    <div class="stat-card red"><div class="stat-label">Cheltuieli</div><div class="stat-value">${fmtMoney(totalExp)}</div><div class="stat-sub">${expenses.length} tranzacții</div>${dashPeriod==='month'?delta(totalExp,prevExp):''}</div>
+    <div class="stat-card green"><div class="stat-label">Venituri</div><div class="stat-value">${fmtMoney(totalInc)}</div><div class="stat-sub">${incomes.length} surse</div>${dashPeriod==='month'?delta(totalInc,prevInc):''}</div>
+    <div class="stat-card blue"><div class="stat-label">Balanță</div><div class="stat-value" style="color:${balance>=0?'var(--accent2)':'var(--accent)'}">${balance>=0?'+':''}${fmtMoney(balance)}</div><div class="stat-sub">${balance>=0?'Excedent':'Deficit'}</div></div>
+    <div class="stat-card amber"><div class="stat-label">Medie zilnică</div><div class="stat-value">${fmtMoney(avgDaily)}</div></div>
+    <div class="stat-card purple"><div class="stat-label">Total istoric</div><div class="stat-value">${fmtMoney(totalAll)}</div><div class="stat-sub">${entries.filter(e=>e.type==='expense').length} cheltuieli</div></div>
+  `;
+  // Budget alerts
+  const monthExp2=entries.filter(e=>e.type==='expense'&&getMonth(e.date)===ym);
+  const alerts=[];
+  Object.entries(budgets).forEach(([cat,budget])=>{
+    const spent=monthExp2.filter(e=>e.category===cat).reduce((s,e)=>s+e.amount,0);
+    if(spent>budget){const c=getCat(cat);alerts.push(`${c.icon} <strong>${c.label}</strong>: buget depășit cu ${fmtMoney(spent-budget)}`);}
+    else if(spent/budget>0.85){const c=getCat(cat);alerts.push(`${c.icon} <strong>${c.label}</strong>: ${Math.round(spent/budget*100)}% din buget utilizat`);}
+  });
+  document.getElementById('budgetAlerts').innerHTML=alerts.map(a=>`<div class="budget-alert">⚠ ${a}</div>`).join('');
+  // Recent
+  document.getElementById('recentTbody').innerHTML=entries.length?entries.slice(0,8).map(e=>entryRow(e)).join(''):`<tr><td colspan="6"><div class="empty-state"><div class="empty-icon">◈</div><p>Nicio tranzacție înregistrată.</p></div></td></tr>`;
+  renderDashInvestStrip();
+  renderLineChart(entries);
+  renderDonutChart(data.filter(e=>e.type==='expense'));
+  renderHeatmap();
+}
+
+// ══ HEATMAP ══
+function renderHeatmap(){
+  const wrap=document.getElementById('heatmapWrap');
+  const days=90;const dateMap={};
+  entries.filter(e=>e.type==='expense').forEach(e=>{dateMap[e.date]=(dateMap[e.date]||0)+e.amount;});
+  const values=Object.values(dateMap);const maxVal=values.length?Math.max(...values):1;
+  let html='<div class="heatmap-labels">';
+  ['L','M','M','J','V','S','D'].forEach(d=>html+=`<span>${d}</span>`);
+  html+='</div><div class="heatmap-grid">';
+  for(let i=days-1;i>=0;i--){
+    const d=new Date();d.setDate(d.getDate()-i);
+    const ds=d.toISOString().split('T')[0];
+    const val=dateMap[ds]||0;
+    const intensity=val?Math.max(0.15,val/maxVal):0;
+    const color=val?`rgba(200,75,47,${intensity})`:'var(--surface3)';
+    const label=val?`${fmtDate(ds)}: ${fmtMoney(val)}`:fmtDate(ds);
+    html+=`<div class="heatmap-day" style="background:${color}" title="${label}"></div>`;
+  }
+  html+='</div>';
+  wrap.innerHTML=html;
+}
+
+// ══ INVEST STRIP ══
+function renderDashInvestStrip(){
+  const strip=document.getElementById('dashInvestStrip');
+  const container=document.getElementById('dashInvestCards');
+  if(!accounts.length){strip.style.display='none';return;}
+  strip.style.display='block';
+  container.innerHTML=accounts.map(acc=>{
+    const hist=acc.history||[];const prev=hist.length>1?hist[hist.length-2].valueBefore:null;
+    let deltaHtml='';
+    if(prev!==null){const diff=acc.currentValue-prev;const sign=diff>=0?'+':'';const col=diff>=0?'var(--accent2)':'var(--accent)';deltaHtml=`<div class="invest-mini-delta" style="color:${col}">${sign}${getSymbol(acc.currency)}${Math.abs(diff).toLocaleString('ro-RO',{minimumFractionDigits:2,maximumFractionDigits:2})}</div>`;}
+    return`<div class="invest-mini-card" style="border-top-color:${acc.color};border-left:3px solid ${acc.color}">
+      <div class="invest-mini-name">${acc.icon||'◆'} ${acc.name}</div>
+      <div class="invest-mini-val">${acc.currentValue.toLocaleString('ro-RO',{minimumFractionDigits:2,maximumFractionDigits:2})} <span class="invest-mini-cur">${acc.currency}</span></div>
+      ${deltaHtml}
+    </div>`;
+  }).join('');
+}
+
+// ══ CHARTS ══
+function renderLineChart(data){
+  destroyChart('lineChart');
+  const labels=[],vals=[];
+  for(let i=29;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const ds=d.toISOString().split('T')[0];labels.push(d.toLocaleDateString('ro-RO',{day:'numeric',month:'short'}));vals.push(data.filter(e=>e.date===ds&&e.type==='expense').reduce((s,e)=>s+e.amount,0));}
+  const ctx=document.getElementById('lineChart').getContext('2d');
+  chartInstances.lineChart=new Chart(ctx,{type:'line',data:{labels,datasets:[{label:'Cheltuieli',data:vals,borderColor:'#C84B2F',backgroundColor:'rgba(200,75,47,0.08)',fill:true,tension:0.4,pointRadius:2,pointHoverRadius:5,borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{maxRotation:45,autoSkip:true,maxTicksLimit:8,color:isDark()?'#6A6761':'#9B9890',font:{size:11}},grid:{color:isDark()?'rgba(255,255,255,0.04)':'rgba(0,0,0,0.04)'}},y:{ticks:{color:isDark()?'#6A6761':'#9B9890',font:{size:11},callback:v=>v.toLocaleString('ro-RO')},grid:{color:isDark()?'rgba(255,255,255,0.04)':'rgba(0,0,0,0.04)'}}}}});
+}
+function renderDonutChart(data){
+  destroyChart('donutChart');
+  const totals={};data.forEach(e=>{totals[e.category]=(totals[e.category]||0)+e.amount;});
+  const sorted=Object.entries(totals).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  const labels=sorted.map(([k])=>getCat(k).label);const values=sorted.map(([,v])=>v);const colors=sorted.map(([k])=>getCat(k).color);
+  const total=values.reduce((s,v)=>s+v,0);
+  document.getElementById('donutLegend').innerHTML=sorted.map(([k,v])=>{const c=getCat(k);return`<span style="display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text2)"><span style="width:8px;height:8px;border-radius:2px;background:${c.color};flex-shrink:0"></span>${c.label}: ${total?Math.round(v/total*100):0}%</span>`;}).join('');
+  if(!sorted.length)return;
+  const ctx=document.getElementById('donutChart').getContext('2d');
+  chartInstances.donutChart=new Chart(ctx,{type:'doughnut',data:{labels,datasets:[{data:values,backgroundColor:colors,borderWidth:2,borderColor:isDark()?'#1E1D19':'#FFFFFF',hoverOffset:4}]},options:{responsive:true,maintainAspectRatio:false,cutout:'65%',plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>` ${fmtMoney(ctx.raw)} (${total?Math.round(ctx.raw/total*100):0}%)`}}}}});
+}
+
+// ══ TRANSACTIONS ══
+function sortBy(field){if(sortField===field)sortDir*=-1;else{sortField=field;sortDir=-1;}renderTransactions();}
+function clearFilters(){document.getElementById('searchInput').value='';document.getElementById('filterCat').value='';document.getElementById('filterType').value='';document.getElementById('filterMonth').value='';document.getElementById('filterLabel').value='';renderTransactions();}
+function renderTransactions(){
+  const search=document.getElementById('searchInput').value.toLowerCase();
+  const cat=document.getElementById('filterCat').value;const type=document.getElementById('filterType').value;
+  const month=document.getElementById('filterMonth').value;const label=document.getElementById('filterLabel').value;
+  let filtered=entries.filter(e=>{
+    if(search&&!e.desc.toLowerCase().includes(search)&&!(e.note||'').toLowerCase().includes(search))return false;
+    if(cat&&e.category!==cat)return false;if(type&&e.type!==type)return false;
+    if(month&&getMonth(e.date)!==month)return false;if(label&&e.label!==label)return false;return true;
+  });
+  filtered.sort((a,b)=>sortField==='date'?sortDir*(a.date>b.date?1:-1):sortDir*(a.amount-b.amount));
+  const totalExp=filtered.filter(e=>e.type==='expense').reduce((s,e)=>s+e.amount,0);
+  const totalInc=filtered.filter(e=>e.type==='income').reduce((s,e)=>s+e.amount,0);
+  document.getElementById('filterSummary').textContent=`${filtered.length} intrări · Cheltuieli: ${fmtMoney(totalExp)} · Venituri: ${fmtMoney(totalInc)}`;
+  document.getElementById('allTbody').innerHTML=filtered.length?filtered.map(e=>entryRow(e,true)).join(''):`<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">◎</div><p>Nicio intrare găsită.</p></div></td></tr>`;
+}
+
+// ══ REPORT ══
+function setReportPeriod(period,btn){reportPeriod=period;document.querySelectorAll('#reportPeriodSel .period-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');renderReport();}
+function getReportEntries(){
+  const now=new Date();const today=now.toISOString().split('T')[0];const ym=currentYM();
+  if(reportPeriod==='week'){const start=new Date(now);start.setDate(now.getDate()-now.getDay()+1);return entries.filter(e=>e.date>=start.toISOString().split('T')[0]&&e.date<=today);}
+  if(reportPeriod==='month')return entries.filter(e=>getMonth(e.date)===ym);
+  if(reportPeriod==='lastmonth'){const lm=new Date(now.getFullYear(),now.getMonth()-1,1);const ly=`${lm.getFullYear()}-${String(lm.getMonth()+1).padStart(2,'0')}`;return entries.filter(e=>getMonth(e.date)===ly);}
+  if(reportPeriod==='year')return entries.filter(e=>e.date.startsWith(String(now.getFullYear())));
+  return entries;
+}
+function renderReport(){
+  const data=getReportEntries();
+  const expenses=data.filter(e=>e.type==='expense');const incomes=data.filter(e=>e.type==='income');
+  const totalExp=expenses.reduce((s,e)=>s+e.amount,0);const totalInc=incomes.reduce((s,e)=>s+e.amount,0);
+  const balance=totalInc-totalExp;const savingsRate=totalInc>0?Math.round((balance/totalInc)*100):0;
+  document.getElementById('reportStats').innerHTML=`
+    <div class="stat-card red"><div class="stat-label">Cheltuieli totale</div><div class="stat-value">${fmtMoney(totalExp)}</div><div class="stat-sub">${expenses.length} tranzacții</div></div>
+    <div class="stat-card green"><div class="stat-label">Venituri totale</div><div class="stat-value">${fmtMoney(totalInc)}</div></div>
+    <div class="stat-card blue"><div class="stat-label">Balanță netă</div><div class="stat-value" style="color:${balance>=0?'var(--accent2)':'var(--accent)'}">${balance>=0?'+':''}${fmtMoney(balance)}</div></div>
+    <div class="stat-card amber"><div class="stat-label">Rată economii</div><div class="stat-value">${savingsRate}%</div></div>
+  `;
+  const catTotals={};expenses.forEach(e=>{catTotals[e.category]=(catTotals[e.category]||0)+e.amount;});
+  const sorted=Object.entries(catTotals).sort((a,b)=>b[1]-a[1]);
+  document.getElementById('reportCatBody').innerHTML=sorted.map(([k,v])=>{const cnt=expenses.filter(e=>e.category===k).length;return`<tr><td>${catBadge(k)}</td><td>${cnt}</td><td style="font-family:var(--font-mono)">${fmtMoney(v)}</td><td>${totalExp?Math.round(v/totalExp*100):0}%</td></tr>`;}).join('');
+  document.getElementById('reportCatFoot').innerHTML=`<tr><td>Total</td><td>${expenses.length}</td><td>${fmtMoney(totalExp)}</td><td>100%</td></tr>`;
+  renderReportBarChart(data);renderReportLineChart(data);renderComparison(data);renderPreviziune();
+}
+function renderReportBarChart(data){
+  destroyChart('reportBarChart');
+  const months=[...new Set(data.map(e=>getMonth(e.date)))].sort();
+  const expData=months.map(m=>data.filter(e=>getMonth(e.date)===m&&e.type==='expense').reduce((s,e)=>s+e.amount,0));
+  const incData=months.map(m=>data.filter(e=>getMonth(e.date)===m&&e.type==='income').reduce((s,e)=>s+e.amount,0));
+  const labels=months.map(m=>{const[y,mo]=m.split('-');return new Date(+y,+mo-1,1).toLocaleDateString('ro-RO',{month:'short',year:'2-digit'});});
+  const ctx=document.getElementById('reportBarChart').getContext('2d');
+  chartInstances.reportBarChart=new Chart(ctx,{type:'bar',data:{labels:labels.length?labels:['Luna curentă'],datasets:[{label:'Cheltuieli',data:expData.length?expData:[0],backgroundColor:'#C84B2F',borderRadius:4},{label:'Venituri',data:incData.length?incData:[0],backgroundColor:'#2A6B4F',borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:isDark()?'#A8A59D':'#5C5A54',font:{size:11}}}},scales:{x:{ticks:{color:isDark()?'#6A6761':'#9B9890',font:{size:11}},grid:{display:false}},y:{ticks:{color:isDark()?'#6A6761':'#9B9890',font:{size:11},callback:v=>v.toLocaleString('ro-RO')},grid:{color:isDark()?'rgba(255,255,255,0.04)':'rgba(0,0,0,0.04)'}}}}});
+}
+function renderReportLineChart(data){
+  destroyChart('reportLineChart');
+  const dateMap={};data.filter(e=>e.type==='expense').forEach(e=>{dateMap[e.date]=(dateMap[e.date]||0)+e.amount;});
+  const dates=Object.keys(dateMap).sort();
+  const ctx=document.getElementById('reportLineChart').getContext('2d');
+  chartInstances.reportLineChart=new Chart(ctx,{type:'line',data:{labels:dates.map(d=>fmtDate(d)),datasets:[{label:'Cheltuieli',data:dates.map(d=>dateMap[d]),borderColor:'#C84B2F',backgroundColor:'rgba(200,75,47,0.06)',fill:true,tension:0.3,pointRadius:3,borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:isDark()?'#6A6761':'#9B9890',font:{size:11},maxTicksLimit:8,maxRotation:45},grid:{display:false}},y:{ticks:{color:isDark()?'#6A6761':'#9B9890',font:{size:11},callback:v=>v.toLocaleString('ro-RO')},grid:{color:isDark()?'rgba(255,255,255,0.04)':'rgba(0,0,0,0.04)'}}}}});
+}
+function renderComparison(data){
+  const ym=currentYM();const pym=prevYM();
+  const curr=entries.filter(e=>getMonth(e.date)===ym);const prev=entries.filter(e=>getMonth(e.date)===pym);
+  const cats=[...new Set([...curr,...prev].map(e=>e.category))];
+  let html=`<table class="summary-table"><thead><tr><th>Categorie</th><th>Luna curentă</th><th>Luna trecută</th><th>Diferență</th></tr></thead><tbody>`;
+  cats.forEach(cat=>{
+    const cu=curr.filter(e=>e.category===cat&&e.type==='expense').reduce((s,e)=>s+e.amount,0);
+    const pr=prev.filter(e=>e.category===cat&&e.type==='expense').reduce((s,e)=>s+e.amount,0);
+    if(!cu&&!pr)return;
+    const diff=cu-pr;const sign=diff>=0?'+':'';const col=diff>0?'var(--accent)':'var(--accent2)';
+    html+=`<tr><td>${catBadge(cat)}</td><td>${fmtMoney(cu)}</td><td>${fmtMoney(pr)}</td><td style="font-family:var(--font-mono);color:${col};text-align:right">${sign}${fmtMoney(diff)}</td></tr>`;
+  });
+  html+=`</tbody></table>`;
+  document.getElementById('comparisonTable').innerHTML=html;
+}
+function renderPreviziune(){
+  const now=new Date();const ym=currentYM();
+  const dayOfMonth=now.getDate();const daysInMonth=new Date(now.getFullYear(),now.getMonth()+1,0).getDate();
+  const monthExp=entries.filter(e=>e.type==='expense'&&getMonth(e.date)===ym);
+  const spent=monthExp.reduce((s,e)=>s+e.amount,0);
+  const projected=dayOfMonth>0?Math.round(spent/dayOfMonth*daysInMonth):0;
+  const avgPrev3=calcAvgLast3Months();
+  let html=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px">`;
+  html+=`<div class="stat-card amber"><div class="stat-label">Cheltuit până azi</div><div class="stat-value" style="font-size:18px">${fmtMoney(spent)}</div><div class="stat-sub">Ziua ${dayOfMonth} din ${daysInMonth}</div></div>`;
+  html+=`<div class="stat-card blue"><div class="stat-label">Estimat final lună</div><div class="stat-value" style="font-size:18px">${fmtMoney(projected)}</div><div class="stat-sub">La ritmul curent</div></div>`;
+  html+=`<div class="stat-card green"><div class="stat-label">Media 3 luni</div><div class="stat-value" style="font-size:18px">${fmtMoney(avgPrev3)}</div></div>`;
+  const diff=projected-avgPrev3;const col=diff>0?'var(--accent)':'var(--accent2)';const sign=diff>=0?'+':'';
+  html+=`<div class="stat-card ${diff>0?'red':'green'}"><div class="stat-label">vs medie 3 luni</div><div class="stat-value" style="font-size:18px;color:${col}">${sign}${fmtMoney(diff)}</div><div class="stat-sub">${diff>0?'Mai mult decât obișnuit':'Sub medie'}</div></div>`;
+  html+=`</div>`;
+  document.getElementById('previziuneContent').innerHTML=html;
+}
+function calcAvgLast3Months(){
+  const now=new Date();let total=0,count=0;
+  for(let i=1;i<=3;i++){const d=new Date(now.getFullYear(),now.getMonth()-i,1);const ym=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;const s=entries.filter(e=>e.type==='expense'&&getMonth(e.date)===ym).reduce((s,e)=>s+e.amount,0);if(s>0){total+=s;count++;}}
+  return count?Math.round(total/count):0;
+}
+
+// ══ STATISTICI ══
+const WIDGET_DEFS=[
+  {id:'monthly_bar',label:'Grafic lunar cheltuieli+venituri',desc:'Bar chart cu cheltuieli și venituri pe luni',icon:'▦'},
+  {id:'category_bar',label:'Cheltuieli pe categorii',desc:'Bar chart orizontal per categorie',icon:'▤'},
+  {id:'daily_bar',label:'Cheltuieli zilnice (60 zile)',desc:'Bar chart zilnic ultimele 60 zile',icon:'▥'},
+  {id:'balance_bar',label:'Balanță lunară',desc:'Excedent/deficit pe luni',icon:'±'},
+  {id:'donut_cat',label:'Donut categorii',desc:'Distribuție procentuală',icon:'◉'},
+  {id:'line_30',label:'Trend 30 zile',desc:'Line chart cheltuieli ultimele 30 zile',icon:'～'},
+  {id:'cumulative_line',label:'Total cumulat cheltuieli',desc:'Evoluția cumulată în timp',icon:'↗'},
+  {id:'top5_table',label:'Top 5 categorii',desc:'Clasament cu sumă și procent',icon:'≡'},
+  {id:'monthly_table',label:'Rezumat lunar',desc:'Cheltuieli/venituri/balanță pe luni',icon:'≣'},
+  {id:'top_days_table',label:'Zile cu cheltuieli mari',desc:'Clasament zile după total',icon:'📅'},
+  {id:'savings_rate_line',label:'Rata de economisire',desc:'Evoluția procentului economisit',icon:'%'},
+];
+function openAddWidgetModal(){
+  document.getElementById('widgetOptionsList').innerHTML=WIDGET_DEFS.map(w=>`
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:.85rem 1rem;cursor:pointer;margin-bottom:8px;transition:all .15s" onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border)'" onclick="addWidget('${w.id}');closeModal('addWidgetModal')">
+      <div style="display:flex;align-items:center;gap:10px">
+        <span style="font-size:20px;width:28px;text-align:center">${w.icon}</span>
+        <div><div style="font-size:13px;font-weight:500">${w.label}</div><div style="font-size:11px;color:var(--text3)">${w.desc}</div></div>
+      </div>
+    </div>`).join('');
+  openModal('addWidgetModal');
+}
+function addWidget(id){widgets.push({id:Date.now(),type:id});saveData();renderStatistici();}
+function removeWidget(uid){widgets=widgets.filter(w=>w.id!==uid);saveData();renderStatistici();}
+function resetWidgets(){widgets=[];saveData();renderStatistici();}
+function renderStatistici(){
+  const canvas=document.getElementById('statsCanvas');const empty=document.getElementById('statsEmpty');
+  Object.keys(chartInstances).filter(k=>k.startsWith('sw_')).forEach(k=>destroyChart(k));
+  if(!widgets.length){canvas.innerHTML='';empty.style.display='block';return;}
+  empty.style.display='none';
+  canvas.innerHTML=widgets.map(w=>{const def=WIDGET_DEFS.find(d=>d.id===w.type)||{label:'Widget',icon:'▲'};return`<div class="stat-widget" id="sw-${w.id}"><div class="section-header" style="margin-bottom:1rem"><div class="section-title" style="font-size:16px">${def.icon} ${def.label}</div><button class="remove-widget" onclick="removeWidget(${w.id})">× Elimină</button></div><div id="swcontent-${w.id}"></div></div>`;}).join('');
+  widgets.forEach(w=>renderWidgetContent(w));
+}
+function renderWidgetContent(w){
+  const cid=`sw_${w.id}`;const container=document.getElementById(`swcontent-${w.id}`);if(!container)return;const t=w.type;
+  const chartOpts={responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:isDark()?'#6A6761':'#9B9890',font:{size:11},maxTicksLimit:10},grid:{display:false}},y:{ticks:{color:isDark()?'#6A6761':'#9B9890',font:{size:11},callback:v=>v.toLocaleString('ro-RO')},grid:{color:isDark()?'rgba(255,255,255,0.04)':'rgba(0,0,0,0.04)'}}}};
+  if(t==='monthly_bar'){container.innerHTML=`<div style="height:280px"><canvas id="${cid}"></canvas></div>`;setTimeout(()=>{destroyChart(cid);const months=[...new Set(entries.map(e=>getMonth(e.date)))].sort().slice(-12);const expD=months.map(m=>entries.filter(e=>getMonth(e.date)===m&&e.type==='expense').reduce((s,e)=>s+e.amount,0));const incD=months.map(m=>entries.filter(e=>getMonth(e.date)===m&&e.type==='income').reduce((s,e)=>s+e.amount,0));const labels=months.map(m=>{const[y,mo]=m.split('-');return new Date(+y,+mo-1,1).toLocaleDateString('ro-RO',{month:'short',year:'2-digit'});});chartInstances[cid]=new Chart(document.getElementById(cid).getContext('2d'),{type:'bar',data:{labels,datasets:[{label:'Cheltuieli',data:expD,backgroundColor:'#C84B2F',borderRadius:5},{label:'Venituri',data:incD,backgroundColor:'#2A6B4F',borderRadius:5}]},options:{...chartOpts,plugins:{legend:{labels:{color:isDark()?'#A8A59D':'#5C5A54'}}}}});},50);}
+  else if(t==='category_bar'){container.innerHTML=`<div style="height:300px"><canvas id="${cid}"></canvas></div>`;setTimeout(()=>{destroyChart(cid);const catT={};entries.filter(e=>e.type==='expense').forEach(e=>{catT[e.category]=(catT[e.category]||0)+e.amount;});const sorted=Object.entries(catT).sort((a,b)=>b[1]-a[1]);const opts={...chartOpts};opts.scales.y.ticks.callback=v=>v.toLocaleString('ro-RO');chartInstances[cid]=new Chart(document.getElementById(cid).getContext('2d'),{type:'bar',data:{labels:sorted.map(([k])=>getCat(k).label),datasets:[{data:sorted.map(([,v])=>v),backgroundColor:sorted.map(([k])=>getCat(k).color),borderRadius:5}]},options:{indexAxis:'y',...opts}});},50);}
+  else if(t==='daily_bar'){container.innerHTML=`<div style="height:260px"><canvas id="${cid}"></canvas></div>`;setTimeout(()=>{destroyChart(cid);const dateMap={};entries.filter(e=>e.type==='expense').forEach(e=>{dateMap[e.date]=(dateMap[e.date]||0)+e.amount;});const dates=Object.keys(dateMap).sort().slice(-60);chartInstances[cid]=new Chart(document.getElementById(cid).getContext('2d'),{type:'bar',data:{labels:dates.map(d=>d.slice(5)),datasets:[{data:dates.map(d=>dateMap[d]),backgroundColor:'rgba(200,75,47,0.7)',borderRadius:3}]},options:chartOpts});},50);}
+  else if(t==='balance_bar'){container.innerHTML=`<div style="height:260px"><canvas id="${cid}"></canvas></div>`;setTimeout(()=>{destroyChart(cid);const months=[...new Set(entries.map(e=>getMonth(e.date)))].sort();const balances=months.map(m=>{const inc=entries.filter(e=>getMonth(e.date)===m&&e.type==='income').reduce((s,e)=>s+e.amount,0);const exp=entries.filter(e=>getMonth(e.date)===m&&e.type==='expense').reduce((s,e)=>s+e.amount,0);return inc-exp;});const labels=months.map(m=>{const[y,mo]=m.split('-');return new Date(+y,+mo-1,1).toLocaleDateString('ro-RO',{month:'short',year:'2-digit'});});chartInstances[cid]=new Chart(document.getElementById(cid).getContext('2d'),{type:'bar',data:{labels,datasets:[{data:balances,backgroundColor:balances.map(v=>v>=0?'#2A6B4F':'#C84B2F'),borderRadius:6}]},options:chartOpts});},50);}
+  else if(t==='donut_cat'){container.innerHTML=`<div id="dl_${w.id}" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px"></div><div style="height:220px"><canvas id="${cid}"></canvas></div>`;setTimeout(()=>{destroyChart(cid);const totals={};entries.filter(e=>e.type==='expense').forEach(e=>{totals[e.category]=(totals[e.category]||0)+e.amount;});const sorted=Object.entries(totals).sort((a,b)=>b[1]-a[1]).slice(0,7);const total=sorted.reduce((s,[,v])=>s+v,0);document.getElementById(`dl_${w.id}`).innerHTML=sorted.map(([k,v])=>{const c=getCat(k);return`<span style="display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text2)"><span style="width:8px;height:8px;border-radius:2px;background:${c.color};flex-shrink:0"></span>${c.label}: ${total?Math.round(v/total*100):0}%</span>`;}).join('');chartInstances[cid]=new Chart(document.getElementById(cid).getContext('2d'),{type:'doughnut',data:{labels:sorted.map(([k])=>getCat(k).label),datasets:[{data:sorted.map(([,v])=>v),backgroundColor:sorted.map(([k])=>getCat(k).color),borderWidth:2,borderColor:isDark()?'#1E1D19':'#FFFFFF',hoverOffset:4}]},options:{responsive:true,maintainAspectRatio:false,cutout:'60%',plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>` ${fmtMoney(ctx.raw)} (${total?Math.round(ctx.raw/total*100):0}%)`}}}}});},50);}
+  else if(t==='line_30'){container.innerHTML=`<div style="height:220px"><canvas id="${cid}"></canvas></div>`;setTimeout(()=>{destroyChart(cid);const labels=[],vals=[];for(let i=29;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const ds=d.toISOString().split('T')[0];labels.push(d.toLocaleDateString('ro-RO',{day:'numeric',month:'short'}));vals.push(entries.filter(e=>e.date===ds&&e.type==='expense').reduce((s,e)=>s+e.amount,0));}chartInstances[cid]=new Chart(document.getElementById(cid).getContext('2d'),{type:'line',data:{labels,datasets:[{label:'Cheltuieli',data:vals,borderColor:'#C84B2F',backgroundColor:'rgba(200,75,47,0.08)',fill:true,tension:0.4,pointRadius:2,borderWidth:2}]},options:chartOpts});},50);}
+  else if(t==='cumulative_line'){container.innerHTML=`<div style="height:260px"><canvas id="${cid}"></canvas></div>`;setTimeout(()=>{destroyChart(cid);const sorted=entries.filter(e=>e.type==='expense').sort((a,b)=>a.date>b.date?1:-1);let cum=0;const labels=[],data=[];sorted.forEach(e=>{cum+=e.amount;labels.push(fmtDate(e.date));data.push(cum);});chartInstances[cid]=new Chart(document.getElementById(cid).getContext('2d'),{type:'line',data:{labels,datasets:[{label:'Total cumulat',data,borderColor:'#2C4A7C',backgroundColor:'rgba(44,74,124,0.06)',fill:true,tension:0.2,pointRadius:1,borderWidth:2}]},options:chartOpts});},50);}
+  else if(t==='top5_table'){const catT={};entries.filter(e=>e.type==='expense').forEach(e=>{catT[e.category]=(catT[e.category]||0)+e.amount;});const sorted=Object.entries(catT).sort((a,b)=>b[1]-a[1]).slice(0,5);const total=sorted.reduce((s,[,v])=>s+v,0);container.innerHTML=`<table class="summary-table"><thead><tr><th>Categorie</th><th>Total</th><th>%</th><th>Nr. tranzacții</th></tr></thead><tbody>${sorted.map(([k,v],i)=>`<tr><td>${i+1}. ${catBadge(k)}</td><td style="font-family:var(--font-mono)">${fmtMoney(v)}</td><td>${total?Math.round(v/total*100):0}%</td><td>${entries.filter(e=>e.category===k&&e.type==='expense').length}</td></tr>`).join('')}</tbody></table>`;}
+  else if(t==='monthly_table'){const months=[...new Set(entries.map(e=>getMonth(e.date)))].sort().reverse().slice(0,12);container.innerHTML=`<table class="summary-table"><thead><tr><th>Lună</th><th>Cheltuieli</th><th>Venituri</th><th>Balanță</th></tr></thead><tbody>${months.map(m=>{const[y,mo]=m.split('-');const label=new Date(+y,+mo-1,1).toLocaleDateString('ro-RO',{month:'long',year:'numeric'});const exp=entries.filter(e=>getMonth(e.date)===m&&e.type==='expense').reduce((s,e)=>s+e.amount,0);const inc=entries.filter(e=>getMonth(e.date)===m&&e.type==='income').reduce((s,e)=>s+e.amount,0);const bal=inc-exp;return`<tr><td>${label}</td><td style="font-family:var(--font-mono);color:var(--accent)">${fmtMoney(exp)}</td><td style="font-family:var(--font-mono);color:var(--accent2)">${fmtMoney(inc)}</td><td style="font-family:var(--font-mono);color:${bal>=0?'var(--accent2)':'var(--accent)'}">${bal>=0?'+':''}${fmtMoney(bal)}</td></tr>`;}).join('')}</tbody></table>`;}
+  else if(t==='top_days_table'){const dateMap={};entries.filter(e=>e.type==='expense').forEach(e=>{dateMap[e.date]=(dateMap[e.date]||0)+e.amount;});const sorted=Object.entries(dateMap).sort((a,b)=>b[1]-a[1]).slice(0,10);container.innerHTML=`<table class="summary-table"><thead><tr><th>#</th><th>Data</th><th>Nr. tranzacții</th><th>Total</th></tr></thead><tbody>${sorted.map(([d,v],i)=>`<tr><td>${i+1}</td><td>${fmtDate(d)}</td><td>${entries.filter(e=>e.date===d&&e.type==='expense').length}</td><td style="font-family:var(--font-mono);color:var(--accent)">${fmtMoney(v)}</td></tr>`).join('')}</tbody></table>`;}
+  else if(t==='savings_rate_line'){container.innerHTML=`<div style="height:240px"><canvas id="${cid}"></canvas></div>`;setTimeout(()=>{destroyChart(cid);const months=[...new Set(entries.map(e=>getMonth(e.date)))].sort();const rates=months.map(m=>{const inc=entries.filter(e=>getMonth(e.date)===m&&e.type==='income').reduce((s,e)=>s+e.amount,0);const exp=entries.filter(e=>getMonth(e.date)===m&&e.type==='expense').reduce((s,e)=>s+e.amount,0);return inc>0?Math.round((inc-exp)/inc*100):0;});const labels=months.map(m=>{const[y,mo]=m.split('-');return new Date(+y,+mo-1,1).toLocaleDateString('ro-RO',{month:'short',year:'2-digit'});});const opts={...chartOpts};opts.scales.y.ticks.callback=v=>v+'%';chartInstances[cid]=new Chart(document.getElementById(cid).getContext('2d'),{type:'line',data:{labels,datasets:[{label:'Rată economisire %',data:rates,borderColor:'#2A6B4F',backgroundColor:'rgba(42,107,79,0.07)',fill:true,tension:0.3,pointRadius:4,borderWidth:2}]},options:{...opts,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>` ${ctx.raw}%`}}}}});},50);}
+}
+
+// ══ AI VIEW ══
+function renderAIView(){
+  const key=getApiKey();
+  document.getElementById('aiKeyBanner').innerHTML=!key?`
+    <div class="api-key-banner">
+      <strong>🔑 API Key Anthropic necesar</strong> pentru funcțiile AI.
+      Obții gratuit de pe <a href="https://console.anthropic.com" target="_blank" style="color:var(--amber)">console.anthropic.com</a>
+      <div class="api-key-row">
+        <input type="password" id="apiKeyInput" placeholder="sk-ant-..." value="">
+        <button class="btn btn-primary btn-sm" onclick="saveApiKeyFromInput()">Salvează</button>
+      </div>
+    </div>`:'';
+  renderAIAlerts();
+  // Restore chat history
+  const msgs=document.getElementById('aiMessages');
+  if(chatHistory.length>1){
+    msgs.innerHTML=chatHistory.map(m=>`<div class="ai-msg ${m.role}">${m.content.replace(/\n/g,'<br>')}</div>`).join('');
+    msgs.scrollTop=msgs.scrollHeight;
+  }
+}
+function saveApiKeyFromInput(){
+  const v=document.getElementById('apiKeyInput')?.value.trim();
+  if(v){setApiKey(v);renderAIView();showToast('API Key salvat!','🔑');}
+}
+function renderAIAlerts(){
+  const ym=currentYM();const monthExp=entries.filter(e=>e.type==='expense'&&getMonth(e.date)===ym);
+  const pym=prevYM();const prevExp=entries.filter(e=>e.type==='expense'&&getMonth(e.date)===pym);
+  const alerts=[];
+  const catTotals={};monthExp.forEach(e=>{catTotals[e.category]=(catTotals[e.category]||0)+e.amount;});
+  const prevCatTotals={};prevExp.forEach(e=>{prevCatTotals[e.category]=(prevCatTotals[e.category]||0)+e.amount;});
+  Object.entries(catTotals).forEach(([cat,curr])=>{
+    const prev=prevCatTotals[cat]||0;
+    if(prev>0&&curr>prev*1.3){const c=getCat(cat);alerts.push(`<div style="margin-bottom:8px;padding:8px 10px;background:var(--accent-bg);border-radius:var(--radius-sm);border-left:3px solid var(--accent);font-size:13px">⚠ <strong>${c.label}</strong> a crescut cu ${Math.round((curr/prev-1)*100)}% față de luna trecută (${fmtMoney(prev)} → ${fmtMoney(curr)})</div>`);}
+  });
+  // Recurring total
+  const recTotal=entries.filter(e=>e.recurring&&e.type==='expense').reduce((s,e)=>s+e.amount,0);
+  if(recTotal>0)alerts.push(`<div style="margin-bottom:8px;padding:8px 10px;background:var(--amber-bg);border-radius:var(--radius-sm);border-left:3px solid var(--amber);font-size:13px">↻ Total cheltuieli recurente înregistrate: <strong>${fmtMoney(recTotal)}</strong></div>`);
+  document.getElementById('aiAlerts').innerHTML=alerts.length?alerts.join(''):'<span style="color:var(--text3);font-size:13px">Nicio alertă activă. Cheltuielile par normale.</span>';
+}
+async function sendAIMessage(){
+  const input=document.getElementById('aiChatInput');const msg=input.value.trim();
+  if(!msg)return;input.value='';
+  const key=getApiKey();
+  if(!key){showToast('Salvează API Key mai întâi','⚠');return;}
+  addChatMsg('user',msg);
+  const loadingId='loading_'+Date.now();
+  const msgs=document.getElementById('aiMessages');
+  msgs.innerHTML+=`<div class="ai-msg assistant loading" id="${loadingId}">⏳ Analizez datele...</div>`;
+  msgs.scrollTop=msgs.scrollHeight;
+  document.getElementById('aiSendBtn').disabled=true;
+  try{
+    const context=buildFinancialContext();
+    const resp=await callAI(context,msg,600);
+    document.getElementById(loadingId)?.remove();
+    addChatMsg('assistant',resp);
+    document.getElementById('aiInsight').innerHTML=resp.replace(/\n/g,'<br>').substring(0,300)+(resp.length>300?'...<br><small style="color:var(--accent);cursor:pointer" onclick="showView(\'ai\')">vezi tot →</small>':'');
+  }catch(e){
+    document.getElementById(loadingId)?.remove();
+    const errMsg=e.message==='NO_KEY'?'Lipsește API Key-ul. Salvează-l mai sus.':'Eroare: '+e.message;
+    addChatMsg('assistant',errMsg);
+  }
+  document.getElementById('aiSendBtn').disabled=false;
+}
+function addChatMsg(role,content){
+  chatHistory.push({role,content});saveData();
+  const msgs=document.getElementById('aiMessages');
+  msgs.innerHTML+=`<div class="ai-msg ${role}">${content.replace(/\n/g,'<br>')}</div>`;
+  msgs.scrollTop=msgs.scrollHeight;
+}
+function quickAI(prompt){document.getElementById('aiChatInput').value=prompt;sendAIMessage();}
+
+// ══ BUDGETS ══
+function saveBudget(){
+  const cat=document.getElementById('budgetCat').value;const amount=parseFloat(document.getElementById('budgetAmount').value);
+  if(!amount||amount<=0){showToast('Introdu un buget valid','⚠');return;}
+  budgets[cat]=amount;saveData();renderBudgets();showToast('Buget salvat');
+}
+async function suggestBudgets(){
+  const key=getApiKey();
+  if(!key){showToast('Salvează API Key pentru sugestii AI','⚠');return;}
+  const container=document.getElementById('suggestedBudgets');
+  container.innerHTML='<div style="font-size:13px;color:var(--text3)">⏳ Analizez cheltuielile...</div>';
+  const catTotals={};entries.filter(e=>e.type==='expense').forEach(e=>{catTotals[e.category]=(catTotals[e.category]||0)+e.amount;});
+  const months=[...new Set(entries.map(e=>getMonth(e.date)))].length||1;
+  const avgMonthly=Object.entries(catTotals).map(([k,v])=>`${getCat(k).label}: ${Math.round(v/months)} lei/lună`).join(', ');
+  try{
+    const resp=await callAI('Ești expert financiar. Răspunde STRICT în JSON, fără text.',
+      `Pe baza cheltuielilor medii lunare: ${avgMonthly}\nSugerează bugete lunare rezonabile. Format JSON: [{"category":"id_categorie","budget":valoare,"reason":"motiv scurt"}]\nCategorii valide: mancare,transport,utilitati,sanatate,distractie,shopping,educatie,locuinta,abonamente,vacanta`,300);
+    const clean=resp.replace(/```json|```/g,'').trim();
+    const suggestions=JSON.parse(clean);
+    container.innerHTML=`<div style="margin-top:12px"><div style="font-size:12px;color:var(--text3);margin-bottom:8px;text-transform:uppercase;letter-spacing:.06em;font-weight:500">Sugestii AI</div>`+
+      suggestions.map(s=>{const c=getCat(s.category);return`<div class="smart-budget-row">
+        <span class="sbar-cat">${c.icon} ${c.label}<br><small style="color:var(--text3)">${s.reason}</small></span>
+        <span class="sbar-suggested">${fmtMoney(s.budget)}</span>
+        <button class="btn btn-ghost btn-sm sbar-apply" onclick="applyBudget('${s.category}',${s.budget})">Aplică</button>
+      </div>`;}).join('')+'</div>';
+  }catch(e){container.innerHTML=`<div style="color:var(--accent);font-size:13px">Eroare: ${e.message}</div>`;}
+}
+function applyBudget(cat,amount){
+  budgets[cat]=amount;saveData();renderBudgets();showToast(`Buget aplicat: ${getCat(cat).label}`,'✓');
+}
+function renderBudgets(){
+  const ym=currentYM();const now=new Date();
+  document.getElementById('budgetMonth').textContent=now.toLocaleDateString('ro-RO',{month:'long',year:'numeric'});
+  const monthExp=entries.filter(e=>e.type==='expense'&&getMonth(e.date)===ym);
+  const totalSpent=monthExp.reduce((s,e)=>s+e.amount,0);const totalBudget=Object.values(budgets).reduce((s,v)=>s+v,0);
+  document.getElementById('budgetMonthTotal').textContent=totalBudget?`${fmtMoney(totalSpent)} din ${fmtMoney(totalBudget)}`:'';
+  const list=document.getElementById('budgetList');
+  if(!Object.keys(budgets).length){list.innerHTML='<div class="empty-state" style="padding:2rem"><p>Niciun buget setat. Apasă „Sugerează AI" sau adaugă manual.</p></div>';return;}
+  list.innerHTML=Object.entries(budgets).map(([cat,budget])=>{
+    const c=getCat(cat);const spent=monthExp.filter(e=>e.category===cat).reduce((s,e)=>s+e.amount,0);
+    const pct=Math.min(Math.round(spent/budget*100),100);const over=spent>budget;const barColor=over?'#C84B2F':pct>80?'#B5620E':c.color;
+    return`<div class="budget-item"><div class="budget-row"><span class="budget-cat">${c.icon} ${c.label}</span><div style="display:flex;align-items:center;gap:12px"><span class="budget-values">${fmtMoney(spent)} / ${fmtMoney(budget)}</span><span style="font-size:12px;font-weight:500;color:${over?'var(--accent)':pct>80?'var(--amber)':'var(--text3)'}">${pct}%</span>${over?'<span style="font-size:11px;background:var(--accent-bg);color:var(--accent);padding:2px 8px;border-radius:10px">Depășit!</span>':''}<button onclick="delete budgets['${cat}'];saveData();renderBudgets();" class="del-btn">×</button></div></div><div class="progress-bar"><div class="progress-fill" style="width:${pct}%;background:${barColor}"></div></div></div>`;
+  }).join('');
+}
+
+// ══ GOALS ══
+function saveGoal(){
+  const name=document.getElementById('goalName').value.trim();const target=parseFloat(document.getElementById('goalTarget').value);
+  const saved=parseFloat(document.getElementById('goalSaved').value)||0;const deadline=document.getElementById('goalDeadline').value;const color=document.getElementById('goalColor').value;
+  if(!name||!target){showToast('Completează numele și suma țintă','⚠');return;}
+  goals.push({id:Date.now(),name,target,saved,deadline,color});saveData();renderGoals();
+  document.getElementById('goalName').value='';document.getElementById('goalTarget').value='';document.getElementById('goalSaved').value='';document.getElementById('goalDeadline').value='';
+  showToast('Obiectiv adăugat');
+}
+function addToGoal(id,amount){const g=goals.find(x=>x.id===id);if(!g)return;g.saved=Math.min(g.saved+amount,g.target);saveData();renderGoals();showToast('Progres actualizat');}
+function deleteGoal(id){goals=goals.filter(g=>g.id!==id);saveData();renderGoals();}
+function renderGoals(){
+  const container=document.getElementById('goalsList');
+  if(!goals.length){container.innerHTML='<div class="empty-state"><div class="empty-icon">◎</div><p>Niciun obiectiv setat.</p></div>';return;}
+  container.innerHTML=goals.map(g=>{
+    const pct=Math.min(Math.round(g.saved/g.target*100),100);const remaining=g.target-g.saved;
+    let deadlineStr='';if(g.deadline){const d=new Date(g.deadline);const diff=Math.ceil((d-new Date())/(1000*60*60*24));deadlineStr=`<span style="font-size:12px;color:${diff<30?'var(--accent)':'var(--text3)'}">${diff>0?`${diff} zile rămase`:'Termen depășit'}</span>`;}
+    return`<div class="goal-item"><div class="goal-header"><div><div class="goal-name" style="color:${g.color}">${g.name}</div><div style="display:flex;gap:12px;margin-top:4px">${deadlineStr}</div></div><div style="text-align:right"><div class="goal-target">${fmtMoney(g.saved)} / ${fmtMoney(g.target)}</div><div style="font-size:13px;font-weight:500;color:${g.color}">${pct}%</div></div></div><div class="progress-bar" style="height:8px"><div class="progress-fill" style="width:${pct}%;background:${g.color}"></div></div><div class="goal-progress-text"><span>${fmtMoney(remaining)} mai rămâne</span></div><div style="margin-top:10px;display:flex;gap:8px"><input type="number" placeholder="Adaugă sumă" id="goalAdd_${g.id}" style="width:140px;font-size:13px;padding:.4rem .6rem"><button class="btn btn-ghost btn-sm" onclick="addToGoal(${g.id},parseFloat(document.getElementById('goalAdd_${g.id}').value)||0)">+ Adaugă</button><button class="del-btn" onclick="deleteGoal(${g.id})">×</button></div></div>`;
+  }).join('');
+}
+
+// ══ ABONAMENTE ══
+function renderAbonamente(){
+  const recurring=entries.filter(e=>e.recurring&&e.type==='expense');
+  // Deduplicate by description + category
+  const uniqueSubs={};recurring.forEach(e=>{const key=`${e.desc}_${e.category}`;if(!uniqueSubs[key]||e.id>uniqueSubs[key].id)uniqueSubs[key]=e;});
+  const subs=Object.values(uniqueSubs);
+  // Total monthly equivalent
+  function toMonthly(e){if(e.freq==='yearly')return e.amount/12;if(e.freq==='weekly')return e.amount*4.33;if(e.freq==='daily')return e.amount*30;return e.amount;}
+  const totalMonthly=subs.reduce((s,e)=>s+toMonthly(e),0);
+  document.getElementById('subTotalBar').innerHTML=subs.length?`<div class="sub-total-bar"><span>Total abonamente lunare (estimat): <strong>${fmtMoney(totalMonthly)}</strong></span><span style="font-size:13px;color:var(--accent)">${subs.length} abonamente active</span></div>`:'';
+  const grid=document.getElementById('subGrid');const empty=document.getElementById('subEmpty');
+  if(!subs.length){grid.innerHTML='';empty.style.display='block';return;}
+  empty.style.display='none';
+  const freqLabel={daily:'Zilnic',weekly:'Săptămânal',monthly:'Lunar',yearly:'Anual'};
+  grid.innerHTML=subs.map(e=>{
+    const c=getCat(e.category);
+    const now=new Date();const lastDate=new Date(e.date+'T00:00');
+    let nextDate=new Date(lastDate);
+    if(e.freq==='monthly')nextDate.setMonth(nextDate.getMonth()+1);
+    else if(e.freq==='yearly')nextDate.setFullYear(nextDate.getFullYear()+1);
+    else if(e.freq==='weekly')nextDate.setDate(nextDate.getDate()+7);
+    else nextDate.setDate(nextDate.getDate()+1);
+    const daysUntil=Math.ceil((nextDate-now)/(1000*60*60*24));
+    return`<div class="sub-card" style="border-top-color:${c.color}"><div style="font-size:24px;margin-bottom:8px">${c.icon}</div><div class="sub-card-name">${e.desc}</div><div class="sub-card-amount">${fmtMoney(e.amount)}</div><div class="sub-card-freq">${freqLabel[e.freq]||e.freq}</div><div class="sub-card-next" style="color:${daysUntil<=3?'var(--accent)':'var(--text3)'}">${daysUntil>0?`Urmează în ${daysUntil} zile`:'Scadent azi/ieri'} · ${nextDate.toLocaleDateString('ro-RO',{day:'numeric',month:'short'})}</div></div>`;
+  }).join('');
+  // Calendar
+  const now=new Date();const daysInMonth=new Date(now.getFullYear(),now.getMonth()+1,0).getDate();
+  let calHtml=`<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">`;
+  for(let d=1;d<=daysInMonth;d++){
+    const subsOnDay=subs.filter(e=>{
+      const ld=new Date(e.date+'T00:00');
+      return(e.freq==='monthly'&&ld.getDate()===d)||(e.freq==='daily')||(e.freq==='weekly'&&ld.getDay()===new Date(now.getFullYear(),now.getMonth(),d).getDay());
+    });
+    const isToday=d===now.getDate();
+    const hasSub=subsOnDay.length>0;
+    calHtml+=`<div style="width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:500;cursor:default;background:${hasSub?'var(--accent-bg)':isToday?'var(--surface3)':'var(--surface2)'};color:${hasSub?'var(--accent)':isToday?'var(--text)':'var(--text3)'};border:${isToday?'2px solid var(--accent)':'1px solid var(--border)'};position:relative" title="${subsOnDay.map(e=>e.desc).join(', ')}">${d}${hasSub?`<span style="position:absolute;top:2px;right:3px;width:5px;height:5px;background:var(--accent);border-radius:50%"></span>`:''}</div>`;
+  }
+  calHtml+='</div>';
+  document.getElementById('subCalendar').innerHTML=calHtml;
+}
+
+// ══ RECURRING ══
+function renderRecurring(){
+  const rec=entries.filter(e=>e.recurring);const list=document.getElementById('recurentList');
+  if(!rec.length){list.innerHTML='<div class="empty-state" style="padding:2rem"><p>Nicio intrare recurentă.</p></div>';return;}
+  const freqLabel={daily:'Zilnic',weekly:'Săptămânal',monthly:'Lunar',yearly:'Anual'};
+  list.innerHTML=`<table class="expenses-table" style="width:100%"><thead><tr><th>Descriere</th><th>Categorie</th><th>Frecvență</th><th>Tip</th><th style="text-align:right">Sumă</th><th></th></tr></thead><tbody>${rec.map(e=>{const sign=e.type==='expense'?'-':'+';const cls=e.type==='expense'?'amount-negative':'amount-positive';return`<tr><td><strong style="font-weight:500">${e.desc}</strong></td><td>${catBadge(e.category)}</td><td><span class="rec-badge">${freqLabel[e.freq]||e.freq}</span></td><td style="font-size:13px;color:var(--text3)">${e.type==='expense'?'Cheltuială':'Venit'}</td><td style="text-align:right"><span class="amount-cell ${cls}">${sign}${fmtMoney(e.amount)}</span></td><td><button class="action-btn" onclick="editEntry(${e.id})">✎</button><button class="del-btn" onclick="deleteEntry(${e.id})">×</button></td></tr>`;}).join('')}</tbody></table>`;
+}
+
+// ══ JOURNAL ══
+function saveJournal(){
+  const text=document.getElementById('journalInput').value.trim();if(!text){showToast('Scrie ceva mai întâi','⚠');return;}
+  const today=new Date().toISOString().split('T')[0];journalEntries[today]={text,ts:Date.now()};saveData();renderJournal();document.getElementById('journalInput').value='';showToast('Notă salvată','✎');
+}
+function deleteJournal(date){delete journalEntries[date];saveData();renderJournal();}
+function renderJournal(){
+  const today=new Date().toISOString().split('T')[0];
+  if(journalEntries[today])document.getElementById('journalInput').value=journalEntries[today].text;
+  const list=document.getElementById('journalList');
+  const sorted=Object.entries(journalEntries).sort((a,b)=>b[0]>a[0]?1:-1);
+  if(!sorted.length){list.innerHTML='<div class="empty-state"><div class="empty-icon">✎</div><p>Nicio notă salvată.</p></div>';return;}
+  list.innerHTML=sorted.map(([date,entry])=>`<div class="journal-day"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><div class="journal-date">${fmtDate(date)}</div><button class="del-btn" onclick="deleteJournal('${date}')">×</button></div><div class="journal-text">${entry.text.replace(/\n/g,'<br>')}</div></div>`).join('');
+}
+
+// ══ CUSTOM CATS ══
+function saveCustomCat(){
+  const name=document.getElementById('newCatName').value.trim();const icon=document.getElementById('newCatIcon').value.trim()||'◈';const color=document.getElementById('newCatColor').value;const bg=document.getElementById('newCatBg').value;
+  if(!name){showToast('Introdu un nume','⚠');return;}
+  customCats.push({id:'custom_'+Date.now(),label:name,icon,color,bg});saveData();populateCategorySelects();renderCustomCats();
+  document.getElementById('newCatName').value='';document.getElementById('newCatIcon').value='';showToast('Categorie adăugată');
+}
+function deleteCustomCat(id){customCats=customCats.filter(c=>c.id!==id);saveData();populateCategorySelects();renderCustomCats();}
+function renderCustomCats(){
+  const list=document.getElementById('customCatList');
+  if(!customCats.length){list.innerHTML='<div class="empty-state" style="padding:2rem"><p>Nicio categorie personalizată.</p></div>';return;}
+  list.innerHTML=customCats.map(c=>`<div class="custom-cat-item"><span style="font-size:20px">${c.icon}</span><span class="cat-badge" style="background:${c.bg};color:${c.color}">${c.icon} ${c.label}</span><span style="flex:1;font-size:13px;color:var(--text3)">${c.color}</span><button class="del-btn" onclick="deleteCustomCat('${c.id}')">×</button></div>`).join('');
+}
+
+// ══ AI TEXT PARSE ══
+function parseAIText(){
+  const text=document.getElementById('aiParseInput').value.trim();
+  if(!text){showToast('Introdu un text mai întâi','⚠');return;}
+  const results=[];const now=new Date();
+  const parts=text.split(/\bși\b|\bsau\b|,|;|\./i).map(s=>s.trim()).filter(Boolean);
+  parts.forEach(part=>{
+    const amountMatch=part.match(/(\d+(?:[.,]\d+)?)\s*(?:lei|ron)?/i);if(!amountMatch)return;
+    const amount=parseFloat(amountMatch[1].replace(',','.'));if(!amount)return;
+    let category='altele';const lower=part.toLowerCase();
+    if(/benzin|combustibil|uber|taxi|transport|tren|bilet/i.test(lower))category='transport';
+    else if(/mancare|restaurant|lidl|kaufland|mega|carrefour|pizza|food|masa/i.test(lower))category='mancare';
+    else if(/netflix|spotify|abonament|subscri/i.test(lower))category='abonamente';
+    else if(/farmacie|medic|sanatate|vitamina|pastile/i.test(lower))category='sanatate';
+    else if(/salariu|venit|freelance|plata|transfer/i.test(lower))category='venit';
+    else if(/chirie|locuinta|intretinere/i.test(lower))category='locuinta';
+    else if(/curent|gaz|internet/i.test(lower))category='utilitati';
+    else if(/cinema|distractie|hobby|concert|teatru/i.test(lower))category='distractie';
+    let date=now.toISOString().split('T')[0];
+    if(/ieri/i.test(lower)){const d=new Date(now);d.setDate(d.getDate()-1);date=d.toISOString().split('T')[0];}
+    else if(/saptamana trecuta|săptămâna trecută/i.test(lower)){const d=new Date(now);d.setDate(d.getDate()-7);date=d.toISOString().split('T')[0];}
+    const desc=part.replace(/\d+(?:[.,]\d+)?\s*(?:lei|ron)?/gi,'').replace(/\b(am|dat|pe|la|pentru|ieri|azi)\b/gi,'').trim()||getCat(category).label;
+    const type=category==='venit'?'income':'expense';
+    results.push({amount,category,date,desc:desc.substring(0,50),type});
+  });
+  const container=document.getElementById('aiParseResults');
+  if(!results.length){container.innerHTML='<p style="color:var(--text3);font-size:13px">Nu am putut interpreta textul. Încearcă să menționezi sume urmate de "lei".</p>';return;}
+  container.innerHTML=`<div style="margin-bottom:8px;font-size:13px;color:var(--text3);font-weight:500">${results.length} intrări detectate:</div>`+
+    results.map((r,i)=>`<div class="ai-result-row"><span>${r.type==='expense'?'−':'+'}${fmtMoney(r.amount)}</span>${catBadge(r.category)}<span style="flex:1;color:var(--text2)">${r.desc}</span><span style="color:var(--text3);font-size:12px">${fmtDate(r.date)}</span><button class="btn btn-primary btn-sm" onclick="importAIEntry(${i})">Adaugă</button><button class="del-btn" onclick="this.parentElement.remove()">×</button></div>`).join('');
+  window._aiResults=results;
+}
+function importAIEntry(i){
+  const r=window._aiResults[i];if(!r)return;
+  entries.unshift({id:Date.now(),...r,note:'',payment:'cash',recurring:false,freq:null,label:''});
+  saveData();populateMonthFilter();showToast('Intrare adăugată din text');
+}
+
+// ══ IMPORT CSV ══
+function handleDrop(e){e.preventDefault();document.getElementById('importZone').classList.remove('dragover');const file=e.dataTransfer.files[0];if(file)handleCSVFile(file);}
+function handleCSVFile(file){if(!file)return;const reader=new FileReader();reader.onload=ev=>parseCSV(ev.target.result);reader.readAsText(file,'UTF-8');}
+function parseCSV(text){
+  const lines=text.split(/\r?\n/).filter(Boolean);if(lines.length<2){document.getElementById('importPreview').innerHTML='<div class="card"><p style="color:var(--text3)">Fișier gol sau invalid.</p></div>';return;}
+  const sep=lines[0].includes(';')?';':',';const headers=lines[0].split(sep).map(h=>h.trim().replace(/"/g,''));const rows=lines.slice(1).map(l=>l.split(sep).map(c=>c.trim().replace(/"/g,'')));
+  document.getElementById('importPreview').innerHTML=`<div class="card"><div class="section-header" style="margin-bottom:1rem"><div class="section-title">Mapare coloane</div></div>
+    <div class="form-grid" style="margin-bottom:1rem">
+      <div class="form-group"><label>Coloana Dată</label><select id="mapDate">${headers.map((h,i)=>`<option value="${i}">${h}</option>`).join('')}</select></div>
+      <div class="form-group"><label>Coloana Sumă</label><select id="mapAmount">${headers.map((h,i)=>`<option value="${i}">${h}</option>`).join('')}</select></div>
+      <div class="form-group"><label>Coloana Descriere</label><select id="mapDesc">${headers.map((h,i)=>`<option value="${i}">${h}</option>`).join('')}</select></div>
+      <div class="form-group"><label>Coloana Tip (opțional)</label><select id="mapType"><option value="-1">-- Nu există --</option>${headers.map((h,i)=>`<option value="${i}">${h}</option>`).join('')}</select></div>
+    </div>
+    <div style="margin-bottom:1rem;display:flex;gap:10px;align-items:center">
+      <input type="checkbox" id="aiClassify" style="width:auto">
+      <label for="aiClassify" style="text-transform:none;font-size:14px;font-weight:400;color:var(--text2);cursor:pointer">✦ Clasificare AI automată (necesită API Key)</label>
+    </div>
+    <div style="font-size:13px;color:var(--text3);margin-bottom:1rem">${rows.length} rânduri. Preview:</div>
+    <div style="overflow-x:auto;margin-bottom:1rem"><table class="expenses-table"><thead><tr>${headers.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.slice(0,5).map(r=>`<tr>${r.map(c=>`<td style="font-size:12px">${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+    <button class="btn btn-primary" onclick="importCSVData()">Importă ${rows.length} rânduri</button></div>`;
+  window._csvRows=rows;
+}
+async function importCSVData(){
+  const rows=window._csvRows;if(!rows)return;
+  const dateCol=parseInt(document.getElementById('mapDate').value);const amountCol=parseInt(document.getElementById('mapAmount').value);const descCol=parseInt(document.getElementById('mapDesc').value);const typeCol=parseInt(document.getElementById('mapType').value);
+  const useAI=document.getElementById('aiClassify')?.checked&&getApiKey();
+  let imported=0;const newEntries=[];
+  rows.forEach(row=>{
+    try{
+      const rawDate=row[dateCol];const rawAmount=row[amountCol].replace(/[^\d.,-]/g,'').replace(',','.');const amount=Math.abs(parseFloat(rawAmount));if(!amount||isNaN(amount))return;
+      let date=new Date(rawDate);if(isNaN(date.getTime())){const m=rawDate.match(/(\d{1,2})[.\/](\d{1,2})[.\/](\d{2,4})/);if(m)date=new Date(`${m[3].length===2?'20'+m[3]:m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`);}
+      if(isNaN(date.getTime()))return;const ds=date.toISOString().split('T')[0];
+      const type=typeCol>=0&&row[typeCol]?(/veni|inc|credit|\+/i.test(row[typeCol])?'income':'expense'):(parseFloat(rawAmount)<0?'income':'expense');
+      const desc=row[descCol]||'Import CSV';
+      // Auto-detect category from description
+      let category='altele';const lower=desc.toLowerCase();
+      if(/lidl|kaufland|mega|carrefour|auchan|profi|penny|rewe|selgros/i.test(lower))category='mancare';
+      else if(/restaurant|mcd|kfc|pizza|sushi|burger|fast.food/i.test(lower))category='mancare';
+      else if(/petrom|rompetrol|omv|mol|benzin|motorin/i.test(lower))category='transport';
+      else if(/uber|bolt|taxi|ratb|metrou|tram|bus/i.test(lower))category='transport';
+      else if(/enel|eon|digi|orange|vodafone|telekom|electrica/i.test(lower))category='utilitati';
+      else if(/netflix|spotify|apple|amazon|adobe|microsoft|google/i.test(lower))category='abonamente';
+      else if(/farmacie|catena|sensiblu|dona/i.test(lower))category='sanatate';
+      else if(/salariu|salary|bonus|dividende/i.test(lower))category='venit';
+      newEntries.push({id:Date.now()+imported,type,amount,date:ds,category,desc:desc.substring(0,80),note:'',payment:'card',recurring:false,freq:null,label:''});imported++;
+    }catch(err){}
+  });
+  // Duplicate detection
+  const beforeCount=entries.length;
+  const existing=new Set(entries.map(e=>`${e.date}_${e.amount}_${e.desc}`));
+  const deduped=newEntries.filter(e=>!existing.has(`${e.date}_${e.amount}_${e.desc}`));
+  const dupsSkipped=newEntries.length-deduped.length;
+  entries.unshift(...deduped);
+  // AI classification if requested
+  if(useAI&&deduped.length>0){
+    try{
+      const descs=deduped.slice(0,20).map((e,i)=>`${i}: ${e.desc}`).join('\n');
+      const resp=await callAI('Ești expert contabil. Clasifică tranzacțiile în categorii. Răspunde STRICT JSON, fără text.',
+        `Clasifică în categorii din: mancare,transport,utilitati,sanatate,distractie,shopping,educatie,locuinta,abonamente,vacanta,venit,altele\n${descs}\nFormat: {"0":"mancare","1":"transport",...}`,400);
+      const clean=resp.replace(/```json|```/g,'').trim();
+      const classifications=JSON.parse(clean);
+      Object.entries(classifications).forEach(([idx,cat])=>{if(deduped[parseInt(idx)])deduped[parseInt(idx)].category=cat;});
+      showToast('Clasificare AI aplicată!','✦');
+    }catch(e){}
+  }
+  saveData();populateMonthFilter();
+  document.getElementById('importPreview').innerHTML=`<div class="card"><div style="color:var(--accent2);font-weight:500;margin-bottom:8px">✓ ${deduped.length} intrări importate${dupsSkipped>0?` (${dupsSkipped} duplicate omise)`:''}</div><button class="btn btn-ghost btn-sm" onclick="showView('tranzactii')">Vezi tranzacțiile →</button></div>`;
+  showToast(`${deduped.length} intrări importate`,'⬆');
+}
+
+// ══ EXPORT ══
+function exportCSV(){
+  const headers=['Data','Descriere','Categorie','Tip','Sumă (lei)','Metodă plată','Etichetă','Note','Recurent'];
+  const rows=entries.map(e=>[e.date,`"${(e.desc||'').replace(/"/g,'""')}"`,getCat(e.category).label,e.type==='expense'?'Cheltuială':'Venit',e.amount.toFixed(2),e.payment||'',e.label||'',`"${(e.note||'').replace(/"/g,'""')}"`,e.recurring?'Da':'Nu']);
+  const csv=[headers,...rows].map(r=>r.join(',')).join('\n');
+  const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`cheltuieli_${new Date().toISOString().split('T')[0]}.csv`;a.click();
+  showToast('CSV exportat','⬇');
+}
+function exportPDF(){
+  const now=new Date();const ym=currentYM();
+  const monthExp=entries.filter(e=>e.type==='expense'&&getMonth(e.date)===ym);
+  const monthInc=entries.filter(e=>e.type==='income'&&getMonth(e.date)===ym);
+  const totalExp=monthExp.reduce((s,e)=>s+e.amount,0);const totalInc=monthInc.reduce((s,e)=>s+e.amount,0);
+  const catTotals={};monthExp.forEach(e=>{catTotals[e.category]=(catTotals[e.category]||0)+e.amount;});
+  const sortedCats=Object.entries(catTotals).sort((a,b)=>b[1]-a[1]);
+  const monthLabel=now.toLocaleDateString('ro-RO',{month:'long',year:'numeric'});
+  const html=`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Raport ${monthLabel}</title>
+  <style>body{font-family:Georgia,serif;max-width:800px;margin:40px auto;color:#1a1916;line-height:1.6}h1{font-size:28px;margin-bottom:4px}h2{font-size:18px;margin-top:32px;margin-bottom:12px;border-bottom:2px solid #1a1916;padding-bottom:6px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:24px 0}.stat-box{background:#f4f2ed;padding:16px;border-radius:8px}.stat-box .label{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#9b9890;margin-bottom:4px}.stat-box .value{font-size:22px;font-weight:700}table{width:100%;border-collapse:collapse;margin-top:12px}th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#9b9890;padding:8px 0;border-bottom:2px solid #eae7e0}td{padding:10px 0;border-bottom:1px solid #eae7e0;font-size:14px}.amount{font-family:monospace;font-size:13px}.neg{color:#c84b2f}.pos{color:#2a6b4f}.footer{margin-top:48px;font-size:12px;color:#9b9890;text-align:center}@media print{body{margin:20px}}
+/* LOGIN OVERLAY */
+.login-overlay{position:fixed;inset:0;background:var(--bg);z-index:9999;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:1.5rem;}
+.login-box{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:2.5rem;width:90%;max-width:380px;text-align:center;box-shadow:var(--shadow-md);}
+.login-title{font-family:var(--font-serif);font-size:28px;margin-bottom:6px;}
+.login-sub{font-size:13px;color:var(--text3);margin-bottom:2rem;}
+.btn-google{display:inline-flex;align-items:center;gap:10px;padding:0.75rem 1.5rem;background:#fff;border:1px solid var(--border-mid);border-radius:var(--radius-sm);font-size:14px;font-weight:500;cursor:pointer;color:#1A1916;transition:all 0.15s;font-family:var(--font-sans);}
+.btn-google:hover{box-shadow:0 2px 8px rgba(0,0,0,0.12);}
+.sync-indicator{position:fixed;top:12px;right:70px;font-size:11px;color:var(--text3);display:flex;align-items:center;gap:5px;z-index:60;}
+.sync-dot{width:6px;height:6px;border-radius:50%;background:var(--accent2);}
+.sync-dot.syncing{background:var(--amber);animation:pulse 1s infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.4;}}
+.user-chip{display:flex;align-items:center;gap:8px;padding:4px 10px;border:1px solid var(--border);border-radius:20px;cursor:pointer;font-size:12px;color:var(--text2);}
+.user-chip img{width:20px;height:20px;border-radius:50%;}
+</style></head><body>
+  <h1>Raport financiar</h1><p style="color:#9b9890">${monthLabel} · Generat ${now.toLocaleDateString('ro-RO')}</p>
+  <div class="stats">
+    <div class="stat-box"><div class="label">Cheltuieli</div><div class="value neg">${fmtMoney(totalExp)}</div></div>
+    <div class="stat-box"><div class="label">Venituri</div><div class="value pos">${fmtMoney(totalInc)}</div></div>
+    <div class="stat-box"><div class="label">Balanță</div><div class="value" style="color:${totalInc-totalExp>=0?'#2a6b4f':'#c84b2f'}">${totalInc-totalExp>=0?'+':''}${fmtMoney(totalInc-totalExp)}</div></div>
+  </div>
+  <h2>Cheltuieli pe categorii</h2>
+  <table><thead><tr><th>Categorie</th><th>Nr. tranzacții</th><th>Total</th><th>%</th></tr></thead><tbody>
+  ${sortedCats.map(([k,v])=>`<tr><td>${getCat(k).icon} ${getCat(k).label}</td><td>${monthExp.filter(e=>e.category===k).length}</td><td class="amount neg">-${fmtMoney(v)}</td><td>${totalExp?Math.round(v/totalExp*100):0}%</td></tr>`).join('')}
+  </tbody></table>
+  <h2>Toate tranzacțiile</h2>
+  <table><thead><tr><th>Data</th><th>Descriere</th><th>Categorie</th><th>Sumă</th></tr></thead><tbody>
+  ${[...monthExp,...monthInc].sort((a,b)=>b.date>a.date?1:-1).map(e=>`<tr><td>${fmtDate(e.date)}</td><td>${e.desc}</td><td>${getCat(e.category).label}</td><td class="amount ${e.type==='expense'?'neg':'pos'}">${e.type==='expense'?'-':'+'}${fmtMoney(e.amount)}</td></tr>`).join('')}
+  </tbody></table>
+  <div class="footer">Generat de Monedă · ${now.toISOString().split('T')[0]}</div>
+  </body></html>`;
+  const win=window.open('','_blank');win.document.write(html);win.document.close();setTimeout(()=>win.print(),500);
+  showToast('Raport PDF pregătit pentru tipărire','⬇');
+}
+
+// ══ PATRIMONIU ══
+const ACCOUNT_TYPE_LABELS={savings:'💰 Economii',stocks:'📈 Acțiuni',crypto:'₿ Crypto',cash:'🏦 Cont curent',other:'◈ Altele'};
+function openAddAccountModal(editId=null){
+  document.getElementById('acEditId').value=editId||'';
+  if(editId){
+    const acc=accounts.find(a=>a.id===editId);if(!acc)return;
+    document.getElementById('accountModalTitle').textContent='Editează contul';
+    document.getElementById('acName').value=acc.name;document.getElementById('acType').value=acc.type;
+    document.getElementById('acCurrency').value=acc.currency;document.getElementById('acValue').value=acc.currentValue;
+    document.getElementById('acColor').value=acc.color;document.getElementById('acIcon').value=acc.icon||'';
+    document.getElementById('acNote').value=acc.note||'';
+  }else{
+    document.getElementById('accountModalTitle').textContent='Cont nou';
+    ['acName','acIcon','acNote'].forEach(id=>document.getElementById(id).value='');
+    document.getElementById('acType').value='savings';document.getElementById('acCurrency').value='RON';
+    document.getElementById('acValue').value='';document.getElementById('acColor').value='#2C4A7C';
+  }
+  openModal('addAccountModal');
+}
+function saveAccount(){
+  const name=document.getElementById('acName').value.trim();const type=document.getElementById('acType').value;const currency=document.getElementById('acCurrency').value;
+  const value=parseFloat(document.getElementById('acValue').value)||0;const color=document.getElementById('acColor').value;
+  const icon=document.getElementById('acIcon').value.trim();const note=document.getElementById('acNote').value.trim();const editId=document.getElementById('acEditId').value;
+  if(!name){showToast('Introdu un nume pentru cont','⚠');return;}
+  const today=new Date().toISOString().split('T')[0];
+  const defaultIcons={savings:'💰',stocks:'📈',crypto:'₿',cash:'🏦',other:'◈'};
+  if(editId){
+    const idx=accounts.findIndex(a=>a.id===editId);if(idx!==-1){const old=accounts[idx];if(old.currentValue!==value){if(!old.history)old.history=[];old.history.push({date:today,type:'rebalance',valueBefore:old.currentValue,valueAfter:value,diff:value-old.currentValue,note:'Editare'});}accounts[idx]={...old,name,type,currency,currentValue:value,color,icon:icon||old.icon||defaultIcons[type]||'◆',note};}
+  }else{
+    accounts.push({id:'acc_'+Date.now(),name,type,currency,currentValue:value,color,icon:icon||defaultIcons[type]||'◆',note,createdAt:today,history:[{date:today,type:'set',valueBefore:0,valueAfter:value,diff:value,note:'Valoare inițială'}]});
+  }
+  saveData();closeModal('addAccountModal');renderPatrimoniu();renderDashInvestStrip();showToast(editId?'Cont actualizat':'Cont adăugat','◆');
+}
+function openUpdateModal(accountId){
+  const acc=accounts.find(a=>a.id===accountId);if(!acc)return;
+  document.getElementById('uvAccountId').value=accountId;document.getElementById('updateModalTitle').textContent=`${acc.icon} ${acc.name}`;
+  document.getElementById('updateCurrentVal').textContent=`${acc.currentValue.toLocaleString('ro-RO',{minimumFractionDigits:2,maximumFractionDigits:2})} ${acc.currency}`;
+  document.getElementById('uvValue').value='';document.getElementById('uvNote').value='';
+  document.getElementById('uvDate').value=new Date().toISOString().split('T')[0];document.getElementById('uvType').value='set';
+  updateTypeChanged();openModal('updateValueModal');
+}
+function updateTypeChanged(){const labels={set:'Noua valoare totală',add:'Sumă adăugată',sub:'Sumă retrasă',gain:'Creștere valoare',loss:'Scădere valoare',rebalance:'Noua valoare după reechilibrare'};document.getElementById('uvLabel').textContent=labels[document.getElementById('uvType').value]||'Valoare';}
+function saveAccountUpdate(){
+  const accountId=document.getElementById('uvAccountId').value;const acc=accounts.find(a=>a.id===accountId);if(!acc)return;
+  const type=document.getElementById('uvType').value;const inputVal=parseFloat(document.getElementById('uvValue').value);const note=document.getElementById('uvNote').value.trim();const date=document.getElementById('uvDate').value;
+  if(isNaN(inputVal)||inputVal<0){showToast('Introdu o valoare validă','⚠');return;}
+  const old=acc.currentValue;let newVal;
+  if(type==='set'||type==='rebalance')newVal=inputVal;
+  else if(type==='add'||type==='gain')newVal=old+inputVal;
+  else newVal=Math.max(0,old-inputVal);
+  if(!acc.history)acc.history=[];
+  const tLabels={set:'Setare',add:'Depozit',sub:'Retragere',gain:'Creștere',loss:'Scădere',rebalance:'Reechilibrare'};
+  acc.history.push({date,type,valueBefore:old,valueAfter:newVal,diff:newVal-old,note:note||tLabels[type]||type});
+  acc.currentValue=newVal;saveData();closeModal('updateValueModal');renderPatrimoniu();renderDashInvestStrip();showToast('Valoare actualizată','◆');
+}
+function typeLabel(t){return{set:'Setare valoare',add:'Depozit',sub:'Retragere',gain:'Creștere valoare',loss:'Scădere valoare',rebalance:'Reechilibrare'}[t]||t;}
+function typeClass(t){return{set:'ht-reechilibrare',add:'ht-depozit',sub:'ht-retragere',gain:'ht-crestere',loss:'ht-scadere',rebalance:'ht-reechilibrare'}[t]||'ht-reechilibrare';}
+function confirmDeleteAccount(){if(pendingDeleteAccountId){accounts=accounts.filter(a=>a.id!==pendingDeleteAccountId);saveData();pendingDeleteAccountId=null;closeModal('confirmAccountModal');renderPatrimoniu();renderDashInvestStrip();showToast('Cont șters','×');}}
+function renderPatrimoniu(){
+  const grid=document.getElementById('patrimonyGrid');const empty=document.getElementById('patrimonyEmpty');
+  if(!accounts.length){grid.innerHTML='';empty.style.display='block';return;}
+  empty.style.display='none';
+  grid.innerHTML=accounts.map(acc=>{
+    const hist=acc.history||[];const sym=getSymbol(acc.currency);
+    let deltaHtml='<span class="account-delta neu">— fără istoric</span>';
+    if(hist.length>1){const prev=hist[hist.length-2].valueBefore;const diff=acc.currentValue-prev;const sign=diff>=0?'+':'';const cls=diff>0?'pos':diff<0?'neg':'neu';const pct=prev>0?Math.abs(Math.round(diff/prev*1000)/10):0;deltaHtml=`<span class="account-delta ${cls}">${sign}${sym}${Math.abs(diff).toLocaleString('ro-RO',{minimumFractionDigits:2,maximumFractionDigits:2})} · ${sign}${pct}%</span>`;}
+    const lastUpdate=hist.length?hist[hist.length-1].date:'—';
+    const historyRows=hist.slice().reverse().slice(0,5).map(h=>{const diffSign=h.diff>=0?'+':'';const diffColor=h.diff>=0?'var(--accent2)':'var(--accent)';return`<div class="history-item"><span class="history-date">${fmtDate(h.date)}</span><span class="history-note">${h.note||typeLabel(h.type)}</span><span class="history-type-badge ${typeClass(h.type)}">${typeLabel(h.type)}</span><span class="history-amount" style="color:${diffColor}">${diffSign}${sym}${Math.abs(h.diff).toLocaleString('ro-RO',{minimumFractionDigits:2,maximumFractionDigits:2})}</span></div>`;}).join('');
+    return`<div class="account-card"><div class="account-card-header"><div class="account-card-icon" style="background:${acc.color}22;color:${acc.color};font-size:22px">${acc.icon||'◆'}</div><div class="account-card-meta"><div class="account-card-name">${acc.name}</div><div class="account-card-sub">${ACCOUNT_TYPE_LABELS[acc.type]||acc.type} · Actualizat ${fmtDate(lastUpdate)}</div></div></div><div class="account-card-body"><div><span class="account-value">${acc.currentValue.toLocaleString('ro-RO',{minimumFractionDigits:2,maximumFractionDigits:2})}</span><span class="account-value-currency">${acc.currency}</span></div>${deltaHtml}${acc.note?`<div style="font-size:12px;color:var(--text3);margin-top:8px">${acc.note}</div>`:''}</div>${historyRows?`<div class="account-history"><div style="font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--text3);font-weight:500;margin-bottom:8px">Ultimele modificări</div>${historyRows}</div>`:''}<div class="account-card-footer"><button class="btn btn-invest btn-sm" onclick="openUpdateModal('${acc.id}')">↑ Actualizează</button><button class="btn btn-ghost btn-sm" onclick="openAddAccountModal('${acc.id}')">✎</button><button class="btn btn-ghost btn-sm" style="margin-left:auto" onclick="pendingDeleteAccountId='${acc.id}';openModal('confirmAccountModal')">× Șterge</button></div></div>`;
+  }).join('');
+}
+
+// ══ THEME ══
+function toggleTheme(){const isDarkNow=document.documentElement.getAttribute('data-theme')==='dark';document.documentElement.setAttribute('data-theme',isDarkNow?'light':'dark');document.getElementById('themeLabel').textContent=isDarkNow?'Mod întunecat':'Mod luminos';localStorage.setItem(SK.theme,isDarkNow?'light':'dark');renderDashboard();}
+
+// ══ SIDEBAR ══
+function openSidebar(){document.getElementById('sidebar').classList.add('open');document.getElementById('sidebarOverlay').classList.add('open');}
+function closeSidebar(){document.getElementById('sidebar').classList.remove('open');document.getElementById('sidebarOverlay').classList.remove('open');}
+
+// ══ KEYBOARD ══
+document.addEventListener('keydown',e=>{
+  if(e.key==='/'&&e.target.tagName!=='INPUT'&&e.target.tagName!=='TEXTAREA'){e.preventDefault();showView('tranzactii');setTimeout(()=>document.getElementById('searchInput').focus(),100);}
+  if(e.key==='Escape')['editModal','confirmModal','addWidgetModal','addAccountModal','updateValueModal','confirmAccountModal'].forEach(id=>closeModal(id));
+});
+
+// ══ START ══
+// Firebase auth listener gestioneaza initializarea
+</script>
+</body>
+</html>
